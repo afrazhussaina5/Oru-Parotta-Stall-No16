@@ -1,0 +1,62 @@
+import {
+  categories,
+  emptyConfig,
+  type Item,
+} from "../src/model.js";
+import type { Db } from "./store.js";
+import { setItem } from "./orders.js";
+import { defaultItemDescription, defaultMeals, installMenu } from "./menu.js";
+
+export async function seedDemo(db: Db) {
+  await db.tx(async (t) => {
+    if (await t.get("settings/store")) {
+      if (!(await t.get("settings/menu_version"))) {
+        // Retire only the old demo dishes. Keep their IDs for existing receipts.
+        for (const item of await t.list<Item>("menu_items")) {
+          if (/^item[0-6]$/.test(item.id) && item.enabled)
+            t.put("menu_items/" + item.id, { ...item, enabled: false });
+        }
+        await installMenu(t, true);
+      }
+      for (const id of ["nool-veg", "nool-nonveg"]) {
+        const item = await t.get<Item>("menu_items/" + id);
+        if (item?.name === "Nool Poratta")
+          t.put("menu_items/" + id, { ...item, name: "Nool Parotta" });
+      }
+      const killiVeg = await t.get<Item>("menu_items/killi-veg");
+      if (killiVeg?.enabled)
+        t.put("menu_items/killi-veg", { ...killiVeg, enabled: false });
+      for (const item of defaultMeals(48)) {
+        const currentItem = await t.get<Item>("menu_items/" + item.id);
+        if (!currentItem) setItem(t, item);
+        else {
+          const nextDesc = defaultItemDescription(currentItem);
+          if (nextDesc !== currentItem.description)
+            t.put("menu_items/" + item.id, { ...currentItem, description: nextDesc });
+        }
+      }
+      const extra = await t.get<Item>("addons/item9");
+      if (extra) {
+        const nextDesc = defaultItemDescription(extra);
+        if (nextDesc !== extra.description)
+          t.put("addons/item9", { ...extra, description: nextDesc });
+      }
+      return;
+    }
+    t.put("settings/store", {
+      ...emptyConfig,
+      open: true,
+      offlineOpen: true,
+      online: true,
+      location: "Stall No. 16",
+      hours: "5:00 PM – 11:00 PM",
+      contact: "8500282097, 6300192136, 9515319643",
+      upi: true,
+      upiId: "demo@invalid",
+    });
+    categories.forEach((name, position) =>
+      t.put("categories/" + position, { name, position }),
+    );
+    await installMenu(t, true);
+  });
+}
