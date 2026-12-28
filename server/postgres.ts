@@ -13,7 +13,12 @@ type Connection = { provider: Provider; url: string };
 export function postgresConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): Connection | undefined {
-  const prisma = env.LP_DATABASE_URL_POOLED || env.LP_DATABASE_URL;
+  const prisma =
+    env.LP_DATABASE_URL_POOLED ||
+    env.LP_DATABASE_URL ||
+    env.DATABASE_URL_POOLED ||
+    env.DATABASE_URL ||
+    env.POSTGRES_URL;
   const mode =
     env.LP_MODE ||
     (prisma || env.VERCEL_ENV === "production" ? "prisma" : undefined);
