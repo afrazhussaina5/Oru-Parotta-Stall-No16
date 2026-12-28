@@ -606,6 +606,10 @@ type RazorpayPaymentResponse = {
 };
 type RazorpayModal = {
   open: () => void;
+  on?: (
+    event: string,
+    cb: (res: { error?: { description?: string } }) => void,
+  ) => void;
 };
 type RazorpayOptions = {
   key: string;
@@ -665,12 +669,19 @@ async function payRazorpay(
   await loadRazorpay();
   if (!window.Razorpay) throw Error("Razorpay Checkout is unavailable.");
   await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const finish = (err?: unknown) => {
+      if (settled) return;
+      settled = true;
+      if (err) reject(err);
+      else resolve();
+    };
     const checkout = new window.Razorpay!({
       key: started.key_id,
       order_id: started.order_id,
       amount: started.amount,
       currency: started.currency,
-      name: "LIVE PAROTTA",
+      name: "Oru Parotta · Stall 16",
       description: "Parotta order",
       handler: (payment) => {
         void (async () => {
@@ -684,15 +695,26 @@ async function payRazorpay(
                 );
             if (!result.confirmed)
               throw Error(
-                "Payment is still processing. Check its status shortly.",
+                "Payment is still processing. Tap Check payment status in a moment.",
               );
-            resolve();
+            finish();
           } catch (error) {
-            reject(error);
+            finish(error);
           }
         })();
       },
-      modal: { ondismiss: resolve },
+      modal: {
+        ondismiss: () =>
+          finish(Error("Payment was cancelled. Tap Pay with Razorpay to retry.")),
+      },
+    });
+    checkout.on?.("payment.failed", (res) => {
+      finish(
+        Error(
+          res.error?.description ||
+            "Payment failed on Razorpay. Please try again.",
+        ),
+      );
     });
     checkout.open();
   });
@@ -813,7 +835,11 @@ export function Track({
     });
   }
   return (
-    <Modal title={current ? "Order receipt" : "Track Order"} close={close}>
+    <Modal
+      title={current ? "Order receipt" : "Track Order"}
+      close={close}
+      hidden={paying}
+    >
       {current ? (
         <div className="stack">
           {data?.id === current.id ? (

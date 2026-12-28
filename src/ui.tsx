@@ -52,23 +52,29 @@ export function Modal({
   children,
   close,
   wide = false,
+  hidden = false,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   wide?: boolean;
+  hidden?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current!;
-    el.showModal();
     const previous = document.body.style.overflow;
+    if (hidden) {
+      if (el.open) el.close();
+      return;
+    }
+    if (!el.open) el.showModal();
     document.body.style.overflow = "hidden";
     return () => {
-      el.close();
+      if (el.open) el.close();
       document.body.style.overflow = previous;
     };
-  }, []);
+  }, [hidden]);
   return (
     <dialog
       ref={ref}
