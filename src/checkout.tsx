@@ -492,6 +492,14 @@ export function Receipt({
           </b>
         </div>
       )}
+      {o.stage === "Pending payment" &&
+        (o.method === "online" || o.method === "razorpay") && (
+          <div className="hint">
+            <b>
+              Payment pending — complete payment below to confirm your order.
+            </b>
+          </div>
+        )}
       {o.stage === "Pending payment" && o.method === "cash" && (
         <div className="hint">
           Pay at {config.location || "Stall No. 16"} counter to confirm &amp;
@@ -670,6 +678,7 @@ async function payRazorpay(
   if (!window.Razorpay) throw Error("Razorpay Checkout is unavailable.");
   await new Promise<void>((resolve, reject) => {
     let settled = false;
+    let failureReason = "";
     const finish = (err?: unknown) => {
       if (settled) return;
       settled = true;
@@ -705,16 +714,18 @@ async function payRazorpay(
       },
       modal: {
         ondismiss: () =>
-          finish(Error("Payment was cancelled. Tap Pay with Razorpay to retry.")),
+          finish(
+            Error(
+              failureReason ||
+                "Payment was not completed. Tap Pay with Razorpay to try again.",
+            ),
+          ),
       },
     });
     checkout.on?.("payment.failed", (res) => {
-      finish(
-        Error(
-          res.error?.description ||
-            "Payment failed on Razorpay. Please try again.",
-        ),
-      );
+      failureReason =
+        res.error?.description ||
+        "Payment failed on Razorpay. Please try again.";
     });
     checkout.open();
   });
@@ -884,18 +895,28 @@ export function Track({
                       disabled={busy || paying}
                       onClick={() =>
                         void run(async () => {
-                          if (data.method === "razorpay") {
-                            await postJson("/api/razorpay-verify-payment", {
-                              id: current.id,
-                              key: current.key,
-                            });
-                          } else {
-                            await postJson("/api/verify-payment", {
-                              id: current.id,
-                              key: current.key,
-                            });
-                          }
+                          const res =
+                            data.method === "razorpay"
+                              ? await postJson<{
+                                  confirmed?: boolean;
+                                  status?: string;
+                                }>("/api/razorpay-verify-payment", {
+                                  id: current.id,
+                                  key: current.key,
+                                })
+                              : await postJson<{
+                                  confirmed?: boolean;
+                                  status?: string;
+                                }>("/api/verify-payment", {
+                                  id: current.id,
+                                  key: current.key,
+                                });
                           await refresh();
+                          if (!res?.confirmed) {
+                            throw Error(
+                              `Payment not completed yet (status: ${res?.status || "pending"}). Tap Pay with ${data.method === "razorpay" ? "Razorpay" : "PayU"} to pay.`,
+                            );
+                          }
                         })
                       }
                     >
