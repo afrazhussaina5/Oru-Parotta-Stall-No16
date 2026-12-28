@@ -568,10 +568,12 @@ export function Receipt({
           <small>Show at pickup</small>
         </div>
       )}
-      <button onClick={() => window.print()} className="secondary no-print">
-        <Printer size={17} />
-        Print receipt
-      </button>
+      {issued && (
+        <button onClick={() => window.print()} className="secondary no-print">
+          <Printer size={17} />
+          Print receipt
+        </button>
+      )}
     </div>
   );
 }
