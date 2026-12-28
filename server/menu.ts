@@ -135,7 +135,10 @@ export function closedCatalog(): Catalog {
 }
 
 export async function installMenu(t: Tx, demo: boolean) {
-  for (const item of defaultMeals(demo ? 48 : 0)) setItem(t, item);
+  for (const item of defaultMeals(demo ? 48 : 0)) {
+    const stock = demo ? item.stock : item.id === "kaju" ? 100 : 1000;
+    setItem(t, { ...item, stock });
+  }
   if (!(await t.get<Item>("addons/item9"))) {
     setItem(t, {
       ...base,
@@ -147,18 +150,26 @@ export async function installMenu(t: Tx, demo: boolean) {
       position: 10,
       veg: true,
       addon: true,
+      enabled: demo,
       stock: demo ? 40 : 0,
     });
   }
-  t.put("settings/menu_version", { version: 4 });
+  t.put("settings/menu_version", { version: 5 });
 }
 
 export async function syncMenu(t: Tx) {
   const version =
     (await t.get<{ version: number }>("settings/menu_version"))?.version ?? 0;
-  if (version >= 4) return;
+  if (version >= 5) return;
   for (const item of defaultMeals(0)) {
-    if (!(await t.get<Item>("menu_items/" + item.id))) setItem(t, item);
+    const existing = await t.get<Item>("menu_items/" + item.id);
+    const target = item.id === "kaju" ? 100 : 1000;
+    if (!existing) setItem(t, { ...item, stock: target });
+    else if (existing.stock === 0) setItem(t, { ...existing, stock: target });
+  }
+  const extra = await t.get<Item>("addons/item9");
+  if (extra && extra.enabled && extra.stock === 0) {
+    setItem(t, { ...extra, enabled: false });
   }
   categories.forEach((name, position) =>
     t.put("categories/" + position, { name, position }),
@@ -173,7 +184,7 @@ export async function syncMenu(t: Tx) {
     if (next.location !== store.location || next.contact !== store.contact)
       t.put("settings/store", next);
   }
-  t.put("settings/menu_version", { version: 4 });
+  t.put("settings/menu_version", { version: 5 });
 }
 
 export async function initializeStall(t: Tx) {
