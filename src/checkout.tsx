@@ -484,6 +484,14 @@ export function Receipt({
           <strong>{when(o.created)} IST</strong>
         </small>
       )}
+      {paid && o.stage !== "Ready for pickup" && (
+        <div className="soft counter-confirmed">
+          <b>
+            Payment confirmed! Order {number} is being prepared at{" "}
+            {config.location || "Stall No. 16"}.
+          </b>
+        </div>
+      )}
       {o.stage === "Ready for pickup" && (
         <div className="soft counter-confirmed">
           <b>
@@ -853,6 +861,11 @@ export function Track({
     >
       {current ? (
         <div className="stack">
+          <Notice
+            error={
+              loadError || (data?.stage === "Pending payment" ? error : "")
+            }
+          />
           {data?.id === current.id ? (
             <>
               <Receipt key={receiptNumber(data)} order={data} config={config} />
@@ -939,11 +952,6 @@ export function Track({
           ) : (
             <p>Loading receipt…</p>
           )}
-          <Notice
-            error={
-              loadError || (data?.stage === "Pending payment" ? error : "")
-            }
-          />
           <button className="link" onClick={() => select()}>
             Track another order
           </button>
