@@ -40,7 +40,7 @@ const dishes: {
     id: "killi-combo",
     name: "Killi 3-Layer Combo (Buy 2)",
     category: "Combos",
-    image: "/food/killi.webp",
+    image: "/food/killi.jpg",
     badge: "Save ₹50",
     description:
       "2 × 3-Layer Non-Veg Killi Parotta steamed in fragrant banana leaf with rich salna — Buy 2 for ₹300.",
@@ -49,6 +49,7 @@ const dishes: {
   {
     id: "killi",
     name: "Killi Parotta",
+    image: "/food/killi.jpg",
     badge: "#Banana Leaf Surprise (Kizhi)",
     description:
       "Hand-torn flaky parotta soaked in slow-simmered spicy salna gravy, sealed and steamed in a fragrant banana leaf.",
@@ -237,13 +238,13 @@ export async function installMenu(t: Tx, demo: boolean) {
       stock: demo ? 40 : 0,
     });
   }
-  t.put("settings/menu_version", { version: 11 });
+  t.put("settings/menu_version", { version: 12 });
 }
 
 export async function syncMenu(t: Tx) {
   const version =
     (await t.get<{ version: number }>("settings/menu_version"))?.version ?? 0;
-  if (version >= 11) return;
+  if (version >= 12) return;
   for (const item of defaultMeals(0)) {
     const existing = await t.get<Item>("menu_items/" + item.id);
     const target = item.id === "kaju" ? 100 : 1000;
@@ -289,7 +290,7 @@ export async function syncMenu(t: Tx) {
     if (next.location !== store.location || next.contact !== store.contact)
       t.put("settings/store", next);
   }
-  t.put("settings/menu_version", { version: 11 });
+  t.put("settings/menu_version", { version: 12 });
 }
 
 export async function initializeStall(t: Tx) {
