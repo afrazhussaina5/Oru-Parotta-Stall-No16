@@ -76,18 +76,15 @@ export default function Reports({ data, page, refresh }: PanelProps) {
   const dailyRows = [...dailyMap.values()]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 5);
-  const paymentPie = [
-    { name: "Cash", value: Math.round(s.income.cash) / 100, color: "#321c12" },
-    { name: "UPI", value: Math.round(s.income.upi) / 100, color: "#ef5318" },
-    {
-      name: "Online",
-      value: Math.round(s.income.online + s.income.razorpay) / 100,
-      color: "#ffba38",
-    },
-  ].filter((d) => d.value > 0);
+  const chartRows = rows.map((r) => ({
+    ...r,
+    Profit: Math.round((r.Sales - r.Refunds - r.Expenses) * 100) / 100,
+  }));
+  const netIncome = { cash: 0, upi: 0, online: 0, razorpay: 0 };
   const itemStats = new Map<string, { name: string; qty: number; revenue: number }>();
   for (const o of data.orders) {
-    if (!o.paidAt || o.paidAt < from || o.paidAt >= to) continue;
+    if (o.payment !== "Paid" || !o.paidAt || o.paidAt < from || o.paidAt >= to) continue;
+    netIncome[o.method] += o.total;
     for (const l of o.lines) {
       const cur = itemStats.get(l.name) || { name: l.name, qty: 0, revenue: 0 };
       cur.qty += l.qty;
@@ -95,32 +92,37 @@ export default function Reports({ data, page, refresh }: PanelProps) {
       itemStats.set(l.name, cur);
     }
   }
-  const itemRows = [...itemStats.values()].sort((a, b) => b.qty - a.qty);
+  const itemRows = [...itemStats.values()].sort((a, b) => b.revenue - a.revenue || b.qty - a.qty);
+  const netSalesTotal = itemRows.reduce((n, i) => n + i.revenue, 0);
   const topChart = itemRows.slice(0, 7).map((item) => ({
     name: item.name.length > 20 ? item.name.slice(0, 19) + "…" : item.name,
     Sold: item.qty,
   }));
-  const chartRows = rows.map((r) => ({
-    ...r,
-    Profit: Math.round((r.Sales - r.Refunds - r.Expenses) * 100) / 100,
-  }));
+  const paymentPie = [
+    { name: "Cash", value: Math.round(netIncome.cash) / 100, color: "#321c12" },
+    { name: "UPI", value: Math.round(netIncome.upi) / 100, color: "#ef5318" },
+    {
+      name: "Online",
+      value: Math.round(netIncome.online + netIncome.razorpay) / 100,
+      color: "#ffba38",
+    },
+  ].filter((d) => d.value > 0);
   const metrics = Object.entries({
-    "Verified revenue": money(s.verified),
     "Net revenue": money(s.net),
     "Net profit": money(s.profit),
+    "Gross paid": money(s.verified),
     "Total orders": s.orders,
-    "Food sales": money(s.food),
-    "Paid add-ons": money(s.extras),
+    "Food sales": money(netSalesTotal),
     Refunds: money(s.refunds),
     Expenses: money(s.costs),
-    Cash: money(s.income.cash),
-    UPI: money(s.income.upi),
-    Online: money(s.income.online),
-    Razorpay: money(s.income.razorpay),
+    Cash: money(netIncome.cash),
+    UPI: money(netIncome.upi),
+    Online: money(netIncome.online),
+    Razorpay: money(netIncome.razorpay),
     ["Pending (" + s.pendingCount + ")"]: money(s.pending),
     Completed: s.completed,
-    "Average paid order": money(s.average),
-    "Best seller": s.top[0]?.[0] || "—",
+    "Average order": money(s.average),
+    "Best seller": itemRows[0]?.name || "—",
   });
   function download() {
     csv(page, [
@@ -211,7 +213,7 @@ export default function Reports({ data, page, refresh }: PanelProps) {
         {(page === "Overview"
           ? metrics.filter(([name]) =>
               [
-                "Verified revenue",
+                "Net revenue",
                 "Net profit",
                 "Total orders",
                 "Cash",
@@ -479,8 +481,8 @@ export default function Reports({ data, page, refresh }: PanelProps) {
                     <b>{money(item.revenue)}</b>
                   </td>
                   <td className="p-2 muted">
-                    {s.verified
-                      ? Math.round((item.revenue / s.verified) * 100) + "%"
+                    {netSalesTotal
+                      ? Math.round((item.revenue / netSalesTotal) * 100) + "%"
                       : "0%"}
                   </td>
                 </tr>

@@ -270,7 +270,9 @@ export function PaymentStatus({
   const orders = data.orders.filter((o) =>
     inRange(o.paidAt || o.refundedAt || o.created),
   );
-  const paid = data.orders.filter((o) => inRange(o.paidAt));
+  const paid = data.orders.filter(
+    (o) => o.payment === "Paid" && inRange(o.paidAt),
+  );
   const refunded = data.orders.filter(
     (o) => o.payment === "Refunded" && inRange(o.refundedAt),
   );
@@ -291,7 +293,7 @@ export function PaymentStatus({
   const gatewayTotal = sum(payuPaid) + sum(razorpayPaid);
   const grossPaid = sum(paid);
   const refundTotal = sum(refunded);
-  const netCollected = grossPaid - refundTotal;
+  const netCollected = grossPaid;
   const pendingTotal = sum(pending);
 
   const onlineChannelPaid = sum(paid.filter((o) => !o.walkIn));
