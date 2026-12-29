@@ -62,7 +62,7 @@ export default function Staff() {
     };
   }, []);
   if (!connected && (!mode || mode === "unavailable")) {
-    if (error && loadBoardCache() && !navigator.onLine) {
+    if (error && loadBoardCache() && isOfflineError({ message: error })) {
       return (
         <Dashboard
           demo={false}

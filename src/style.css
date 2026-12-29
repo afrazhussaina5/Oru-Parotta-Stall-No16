@@ -944,6 +944,8 @@ footer {
   left: 12px;
   top: 14px;
   padding: 6px 11px;
+  max-width: calc(100% - 62px);
+  line-height: 1.2;
 }
 .badge svg {
   color: #ca3802;
@@ -1586,6 +1588,7 @@ legend {
     font-size: 10px;
     padding: 5px 7px;
     gap: 2px;
+    max-width: calc(100% - 50px);
   }
   .badge svg {
     width: 11px;

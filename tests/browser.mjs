@@ -236,7 +236,7 @@ try {
     .getByText("Offline orders · Open · Online orders · Paused")
     .waitFor();
   await click(owner, "Add Bun Parotta · Veg Curry");
-  await click(owner, "Place order · ₹69");
+  await click(owner, "Place order · ₹79");
   const cashDialog = owner.getByRole("dialog", { name: "Place order" });
   await cashDialog.getByRole("button", { name: "Cash", exact: true }).waitFor();
   await cashDialog.getByRole("button", { name: "UPI", exact: true }).waitFor();
@@ -270,12 +270,12 @@ try {
       ["PayU", "Razorpay", "UPI QR", "Cash at stall"],
     );
     await click(customer, "Cash at stall");
-    await customer.getByText("Place order · ₹69", { exact: true }).waitFor();
+    await customer.getByText("Place order · ₹79", { exact: true }).waitFor();
     await click(customer, "PayU");
     await input(customer, "name", "Online Buyer");
     await input(customer, "mobile", "9000000000");
     mockPaid = true;
-    await click(customer, "Pay with PayU · ₹69");
+    await click(customer, "Pay with PayU · ₹79");
     await customer.locator("#payu-success").click();
     await customer.locator(".receipt").getByText("LP0002", { exact: true }).waitFor();
     assert.equal((await isolated.list("order_ids")).length, 2);
@@ -286,7 +286,7 @@ try {
     await input(customer, "name", "Razorpay Buyer");
     await input(customer, "mobile", "9000000000");
     await click(customer, "Razorpay");
-    await click(customer, "Pay with Razorpay · ₹69");
+    await click(customer, "Pay with Razorpay · ₹79");
     await customer.locator(".receipt").getByText("LP0003", { exact: true }).waitFor();
     assert.equal((await isolated.list("order_ids")).length, 3);
   } finally {
@@ -382,7 +382,7 @@ try {
   );
   assert.doesNotMatch(
     await store.locator("#menu").innerText(),
-    /Drinks|Filter Coffee|Fresh Lime Soda|Classic Parotta|Combos|\d+ available/i,
+    /Drinks|Filter Coffee|Fresh Lime Soda|Classic Parotta|\d+ available/i,
   );
   await store
     .locator(".top-banner .hero-tag")
@@ -394,34 +394,40 @@ try {
     bannerBox && topbarBox && bannerBox.y + bannerBox.height <= topbarBox.y + 1,
   );
   assert.deepEqual(await store.locator(".card h3").allTextContents(), [
+    "Classic Kerala Parotta",
     "Bun Parotta",
+    "Killi 3-Layer Combo (Buy 2)",
     "Killi Parotta",
-    "Kuthu Parotta",
     "Nool Parotta",
-    "Gopi Parotta",
-    "Formal Parotta",
+    "Kuthu Parotta",
+    "Egg Kuthu Parotta",
+    "Gobi Parotta",
     "Masala Roasted Kaju",
   ]);
   assert.deepEqual(
     await store.locator(".curry-choice .price").allTextContents(),
     [
       "₹69",
+      "₹95",
       "₹79",
+      "₹99",
+      "₹175",
+      "₹150",
+      "₹95",
+      "₹125",
       "₹149",
-      "₹149",
-      "₹129",
-      "₹129",
-      "₹89",
-      "₹89",
+      "₹125",
+      "₹125",
+      "₹99",
     ],
   );
   assert.deepEqual(
     await store.locator(".card-body > .row .price").allTextContents(),
-    ["₹199", "₹89", "₹99"],
+    ["₹300", "₹95", "₹99"],
   );
   const vegFilter = store.getByRole("button", { name: "Veg", exact: true });
   await vegFilter.click();
-  assert.equal(await store.locator(".curry-choice").count(), 4);
+  assert.equal(await store.locator(".curry-choice").count(), 3);
   assert.equal(
     await store.getByText("Non-Veg Curry", { exact: true }).count(),
     0,
@@ -429,19 +435,19 @@ try {
   await store.getByRole("button", { name: "All", exact: true }).click();
   const search = store.getByRole("searchbox");
   await search.fill("non veg");
-  assert.equal(await store.locator(".curry-choice").count(), 4);
+  assert.equal(await store.locator(".curry-choice").count(), 7);
   assert.equal(await store.getByText("Veg Curry", { exact: true }).count(), 0);
   await search.fill("veg curry");
-  assert.equal(await store.locator(".curry-choice").count(), 4);
+  assert.equal(await store.locator(".curry-choice").count(), 3);
   assert.equal(
     await store.getByText("Non-Veg Curry", { exact: true }).count(),
     0,
   );
   await search.clear();
-  await click(store, "Add Killi Parotta");
+  await click(store, "Add Killi Parotta · Non-Veg · 3 Layer");
   await store.locator(".cart-toggle").click();
-  assert.equal(await store.locator("dialog strong span").innerText(), "₹199");
-  await click(store, "Remove one Killi Parotta");
+  assert.equal(await store.locator("dialog strong span").innerText(), "₹175");
+  await click(store, "Remove one Killi Parotta · Non-Veg · 3 Layer");
   await click(store, "Close");
   await click(store, "Save Bun Parotta");
   await click(store, "Saved");
@@ -461,7 +467,7 @@ try {
   mockPaid = false;
   await store.locator("dialog .primary").click();
   await store.locator("#payu-fail").click();
-  await store.getByText("Pay ₹69 with PayU").waitFor();
+  await store.getByText("Pay ₹79 with PayU").waitFor();
   await store
     .getByText("Payment was not completed on PayU. Retry payment below.")
     .waitFor();
@@ -469,7 +475,7 @@ try {
   assert.equal(await store.locator(".receipt h3").count(), 0);
   assert.equal(await store.locator(".receipt .soft").count(), 0);
   assert.equal(await store.locator(".receipt .qr").count(), 0);
-  await click(store, "Pay ₹69 with PayU");
+  await click(store, "Pay ₹79 with PayU");
   await store.locator("#payu-success").waitFor();
   mockPaid = true;
   await store.locator("#payu-success").click();
@@ -504,13 +510,13 @@ try {
   await click(counter, "Offline orders");
   const previousOrders = await isolated.list("orders");
   await click(counter, "Add Bun Parotta · Non-Veg Curry");
-  await click(counter, "Place order · ₹79");
+  await click(counter, "Place order · ₹99");
   const paymentDialog = counter.getByRole("dialog", { name: "Place order" });
   await paymentDialog.getByRole("button", { name: "Cash", exact: true }).waitFor();
   await paymentDialog.getByRole("button", { name: "UPI", exact: true }).waitFor();
   await paymentDialog.getByRole("button", { name: "Close" }).click();
   assert.equal((await isolated.list("orders")).length, previousOrders.length);
-  await click(counter, "Place order · ₹79");
+  await click(counter, "Place order · ₹99");
   await click(counter, "UPI");
   await paymentDialog.locator('svg[role="img"]').waitFor();
   assert.equal(await paymentDialog.locator('input[placeholder*="UTR"]').count(), 0);
