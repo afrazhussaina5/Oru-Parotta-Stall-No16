@@ -76,20 +76,20 @@ test("all dishes offer independent prices, stock, and veg-only choices", async (
   assert.deepEqual(
     dishes.map((i) => [i.name, i.veg, i.price]),
     [
-      ["Classic Kerala Parotta", true, 6900],
-      ["Classic Kerala Parotta", false, 9500],
       ["Bun Parotta", true, 7900],
       ["Bun Parotta", false, 9900],
-      ["Gobi Parotta", true, 9500],
-      ["Nool Parotta", true, 9500],
-      ["Nool Parotta", false, 12500],
+      ["Killi 3-Layer Combo (Buy 2)", false, 30000],
       ["Killi Parotta", false, 17500],
       ["Killi Parotta", false, 15000],
+      ["Nool Parotta", true, 9500],
+      ["Nool Parotta", false, 12500],
       ["Kuthu Parotta", false, 14900],
       ["Kuthu Parotta", false, 12500],
       ["Egg Kuthu Parotta", false, 12500],
       ["Egg Kuthu Parotta", false, 9900],
-      ["Killi 3-Layer Combo (Buy 2)", false, 30000],
+      ["Gobi Parotta", true, 9500],
+      ["Classic Kerala Parotta", true, 6900],
+      ["Classic Kerala Parotta", false, 9500],
       ["Masala Roasted Kaju", true, 9900],
     ],
   );
@@ -138,7 +138,7 @@ test("all dishes offer independent prices, stock, and veg-only choices", async (
   assert.equal(updated.items[0].stock, 0);
   assert.equal(updated.items[0].curry, true);
   assert.equal(updated.items[1].stock, 47);
-  assert.equal(updated.items[1].price, 9500);
+  assert.equal(updated.items[1].price, 9900);
 });
 test("previous demo menu is hidden once, preserving the extra and receipts", async () => {
   const db = memory();
