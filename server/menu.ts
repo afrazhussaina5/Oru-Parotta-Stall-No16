@@ -27,6 +27,16 @@ const dishes: {
   variants: DishVariant[];
 }[] = [
   {
+    id: "formal",
+    name: "Classic Kerala Parotta",
+    description:
+      "Classic soft and flaky Malabar parotta folded fresh off the tawa, served with rich, comforting curry.",
+    variants: [
+      { id: "formal-veg", price: 69, veg: true, curry: true },
+      { id: "formal-nonveg", price: 95, veg: false, curry: true },
+    ],
+  },
+  {
     id: "bun",
     name: "Bun Parotta",
     description:
@@ -139,16 +149,6 @@ const dishes: {
     variants: [{ id: "gopi-veg", price: 95, veg: true, curry: false }],
   },
   {
-    id: "formal",
-    name: "Classic Kerala Parotta",
-    description:
-      "Classic soft and flaky Malabar parotta folded fresh off the tawa, served with rich, comforting curry.",
-    variants: [
-      { id: "formal-veg", price: 69, veg: true, curry: true },
-      { id: "formal-nonveg", price: 95, veg: false, curry: true },
-    ],
-  },
-  {
     id: "kaju",
     name: "Masala Roasted Kaju",
     category: "Specials",
@@ -240,13 +240,13 @@ export async function installMenu(t: Tx, demo: boolean) {
       stock: demo ? 40 : 0,
     });
   }
-  t.put("settings/menu_version", { version: 14 });
+  t.put("settings/menu_version", { version: 15 });
 }
 
 export async function syncMenu(t: Tx) {
   const version =
     (await t.get<{ version: number }>("settings/menu_version"))?.version ?? 0;
-  if (version >= 14) return;
+  if (version >= 15) return;
   for (const item of defaultMeals(0)) {
     const existing = await t.get<Item>("menu_items/" + item.id);
     const target = item.id === "kaju" ? 100 : 1000;
@@ -292,7 +292,7 @@ export async function syncMenu(t: Tx) {
     if (next.location !== store.location || next.contact !== store.contact)
       t.put("settings/store", next);
   }
-  t.put("settings/menu_version", { version: 14 });
+  t.put("settings/menu_version", { version: 15 });
 }
 
 export async function initializeStall(t: Tx) {
