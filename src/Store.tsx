@@ -43,7 +43,7 @@ const icons: Record<string, typeof LayoutGrid> = {
   "All Items": LayoutGrid,
   Parottas: Layers,
   Combos: UtensilsCrossed,
-  Sides: Soup,
+  Specials: Soup,
   Saved: Heart,
 };
 export function FoodLabel({ item }: { item: Item }) {

@@ -24,7 +24,7 @@ export const stages = [
 export type Stage = (typeof stages)[number];
 export type Payment =
   "Pending" | "Under verification" | "Paid" | "Failed" | "Refunded";
-export const categories = ["Parottas", "Combos", "Sides"] as const;
+export const categories = ["Parottas", "Combos", "Specials"] as const;
 export const menuCategory = (name: string) =>
   categories.some((c) => c === name);
 export type Item = {

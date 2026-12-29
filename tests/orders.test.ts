@@ -72,7 +72,7 @@ test("all dishes offer independent prices, stock, and veg-only choices", async (
   await seedDemo(db);
   const data = await catalog(db);
   const dishes = data.items.filter((i) => !i.addon);
-  assert.deepEqual(data.categories, ["Parottas", "Combos", "Sides"]);
+  assert.deepEqual(data.categories, ["Parottas", "Combos", "Specials"]);
   assert.deepEqual(
     dishes.map((i) => [i.name, i.veg, i.price]),
     [
