@@ -9,6 +9,9 @@ import Store from "./Store";
 const Staff = lazy(() => import("./Staff"));
 const path = location.pathname;
 if (/^\/kitchen\/?$/.test(path)) location.replace("/admin");
+if ("serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
 createRoot(document.getElementById("root")!).render(
   <MotionConfig reducedMotion="user">
     <Suspense fallback={<p className="loading">Loading LIVE PAROTTA…</p>}>

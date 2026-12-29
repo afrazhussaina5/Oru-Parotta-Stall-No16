@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Modal, Notice, Qty } from "./ui";
 import { api, csv, useTask } from "./client";
+import { isOfflineError, queueOfflineOrder } from "./offline";
 import {
   dateIST,
   foodSubtotal,
@@ -62,16 +63,29 @@ export function Counter({
   const payment = data.config.cash || data.config.upi;
   function placeOrder(paymentMethod: "cash" | "upi") {
     if (!offlineOpen || !data.config[paymentMethod] || !total || !hasMainDish || busy) return;
-    void run(async () => {
-      const order = await api<Order>("counterOrder", {
-        key: key.current,
-        method: paymentMethod,
-        items: food.filter((item) => cart[item.id] > 0).map((item) => ({
+    const payload = {
+      key: key.current,
+      method: paymentMethod,
+      items: food
+        .filter((item) => cart[item.id] > 0)
+        .map((item) => ({
           id: item.id,
           qty: cart[item.id],
         })),
-        total,
-      });
+      total,
+    };
+    void run(async () => {
+      let order: Order;
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        order = queueOfflineOrder({ ...payload, catalogItems: data.items });
+      } else {
+        try {
+          order = await api<Order>("counterOrder", payload);
+        } catch (e) {
+          if (!isOfflineError(e)) throw e;
+          order = queueOfflineOrder({ ...payload, catalogItems: data.items });
+        }
+      }
       setPlacing(false);
       key.current = crypto.randomUUID();
       clear();

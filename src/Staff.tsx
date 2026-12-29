@@ -1,6 +1,14 @@
 import { useEffect, useState, lazy, Suspense, type FormEvent } from "react";
-import { LogOut, PanelLeft, RefreshCw } from "lucide-react";
+import { LogOut, PanelLeft, RefreshCw, Wifi, WifiOff } from "lucide-react";
 import { api, authClient, connected, useLive, useTask } from "./client";
+import {
+  isOfflineError,
+  loadBoardCache,
+  loadOfflineQueue,
+  saveBoardCache,
+  syncOfflineQueue,
+  withOfflineData,
+} from "./offline";
 import { Brand, Field, Notice, StallFooter } from "./ui";
 import type { Board } from "./model";
 import "./staff.css";
@@ -53,7 +61,15 @@ export default function Staff() {
       off?.();
     };
   }, []);
-  if (!connected && (!mode || mode === "unavailable"))
+  if (!connected && (!mode || mode === "unavailable")) {
+    if (error && loadBoardCache() && !navigator.onLine) {
+      return (
+        <Dashboard
+          demo={false}
+          signOut={() => setMode("login")}
+        />
+      );
+    }
     return (
       <main className="loading">
         <div className="panel stack">
@@ -82,6 +98,7 @@ export default function Staff() {
         </div>
       </main>
     );
+  }
   const activate = mode === "activate";
   function login(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -190,12 +207,69 @@ function Dashboard({
   demo: boolean;
   signOut: () => void;
 }) {
-  const { data, error, refresh } = useLive<Board>("staff", () =>
+  const { data: liveData, error, refresh } = useLive<Board>("staff", () =>
     api("board", { kitchen: false }),
   );
+  const [cachedBoard, setCachedBoard] = useState<Board | undefined>(() =>
+    loadBoardCache(),
+  );
+  const [online, setOnline] = useState(() =>
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
+  const [queued, setQueued] = useState(() => loadOfflineQueue().length);
+  const [syncing, setSyncing] = useState(false);
   const [view, go] = useState("");
   const [mobile, show] = useState(false);
   const { run, error: logoutError, busy } = useTask();
+
+  useEffect(() => {
+    if (liveData) {
+      saveBoardCache(liveData);
+      setCachedBoard(liveData);
+    }
+  }, [liveData]);
+
+  const runSync = async () => {
+    if (syncing || (typeof navigator !== "undefined" && !navigator.onLine))
+      return;
+    const count = loadOfflineQueue().length;
+    setQueued(count);
+    if (!count) return;
+    setSyncing(true);
+    try {
+      const res = await syncOfflineQueue();
+      setQueued(res.remaining);
+      if (res.synced > 0) void refresh();
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  useEffect(() => {
+    const onOnline = () => {
+      setOnline(true);
+      void runSync();
+    };
+    const onOffline = () => setOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    const timer = setInterval(() => {
+      setQueued(loadOfflineQueue().length);
+      if (navigator.onLine && loadOfflineQueue().length > 0) {
+        void runSync();
+      }
+    }, 5000);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      clearInterval(timer);
+    };
+  }, []);
+
+  const rawData = liveData ?? (cachedBoard ? cachedBoard : undefined);
+  const data = rawData ? withOfflineData(rawData) : undefined;
+  const offlineActive = !online || (!!error && !liveData && isOfflineError({ message: error }));
+
   const logout = () =>
     void run(async () => {
       if (demo) location.assign("/");
@@ -205,7 +279,7 @@ function Dashboard({
         signOut();
       }
     });
-  if (!data || error)
+  if (!data || (error && !cachedBoard))
     return (
       <div className="loading">
         <Brand />
@@ -301,6 +375,43 @@ function Dashboard({
           </div>
         </div>
         <Notice error={logoutError} />
+        {(offlineActive || queued > 0) && (
+          <div
+            className="panel row flex-wrap no-print"
+            style={{
+              background: offlineActive ? "#fff5e6" : "#eef6ff",
+              borderColor: offlineActive ? "#f59e0b" : "#3b82f6",
+            }}
+          >
+            <span className="flex items-center gap-2">
+              {offlineActive ? <WifiOff size={17} /> : <Wifi size={17} />}
+              <b>
+                {offlineActive
+                  ? "Offline Mode"
+                  : syncing
+                    ? "Syncing offline orders…"
+                    : "Back online"}
+              </b>
+              <span>
+                {offlineActive
+                  ? "Counter orders (Cash / UPI) save locally and auto-sync when internet returns."
+                  : `${queued} offline order${queued === 1 ? "" : "s"} waiting to sync.`}
+              </span>
+              {queued > 0 && (
+                <small className="tag">{queued} queued</small>
+              )}
+            </span>
+            {queued > 0 && online && (
+              <button
+                className="secondary"
+                disabled={syncing}
+                onClick={() => void runSync()}
+              >
+                {syncing ? "Syncing…" : "Sync now"}
+              </button>
+            )}
+          </div>
+        )}
         {mobile && (
           <button
             className="scrim"
