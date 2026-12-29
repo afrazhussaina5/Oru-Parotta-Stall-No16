@@ -278,32 +278,38 @@ test("only verified payments issue unique IDs, even with retries and a stale seq
   assert.equal(await checkoutId(db, "LP-0012"), "LP-0012");
   assert.equal((await db.list("order_ids")).length, 12);
 });
-test("atomic reservations reject competing claims and expired holds return stock", async () => {
+test("atomic payment approval rejects competing claims and expired cash holds leave stock untouched", async () => {
   const db = await setup();
   const bun = (await catalog(db)).items[0];
   await db.tx(async (tx) =>
     tx.put("menu_items/" + bun.id, { ...bun, stock: 1 }),
   );
-  const results = await Promise.allSettled(
-    Array.from({ length: 8 }, () => reserve(db, basket(), now)),
-  );
+  const h1 = await reserve(db, basket(), now);
+  const h2 = await reserve(db, basket(), now);
+  assert.equal((await catalog(db)).items[0].stock, 1);
+  const o1 = await place(db, { ...onlineCheckout(h1.id), method: "cash" }, now);
+  const o2 = await place(db, { ...onlineCheckout(h2.id), method: "cash" }, now);
+  const results = await Promise.allSettled([
+    updateOrder(db, { id: o1.id, op: "approve" }, now, admin),
+    updateOrder(db, { id: o2.id, op: "approve" }, now, admin),
+  ]);
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
   assert.equal((await catalog(db)).items[0].stock, 0);
-  await expire(db, now + 600001);
-  const data = await catalog(db);
-  assert.equal(data.items[0].stock, 1);
-  await reserve(db, basket(), now + 600002);
 });
-test("only four orders of twelve can take forty-eight items", async () => {
+test("only four paid orders of twelve can take forty-eight items", async () => {
   const db = await setup();
-  const results = await Promise.allSettled(
-    Array.from({ length: 7 }, () =>
-      reserve(
+  const orders = await Promise.all(
+    Array.from({ length: 7 }, async () => {
+      const h = await reserve(
         db,
         { ...basket(), items: [{ id: "bun-veg", qty: 12 }], total: 82800 },
         now,
-      ),
-    ),
+      );
+      return place(db, { ...onlineCheckout(h.id), method: "cash" }, now);
+    }),
+  );
+  const results = await Promise.allSettled(
+    orders.map((o) => updateOrder(db, { id: o.id, op: "approve" }, now, admin)),
   );
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 4);
   assert.equal((await catalog(db)).items[0].stock, 0);
@@ -365,7 +371,7 @@ test("QR pickup needs the right code and accepts only once", async () => {
   const results = await Promise.allSettled([complete(), complete()]);
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
 });
-test("cash expiry and explicit release restore inventory once", async () => {
+test("cash expiry and explicit release leave unpaid inventory untouched", async () => {
   const db = await setup();
   const a = await reserve(db, basket(), now);
   const b = await reserve(db, basket(), now, cashier);
@@ -379,7 +385,7 @@ test("cash expiry and explicit release restore inventory once", async () => {
   await release(db, b.id, now, true);
   await expire(db, now + 1800001);
   await expire(db, now + 1800001);
-  assert.equal((await catalog(db)).items[0].stock, 47);
+  assert.equal((await catalog(db)).items[0].stock, 48);
 });
 test("verified income, paid add-ons, refunds and costs use independent dates", async () => {
   const db = await setup();

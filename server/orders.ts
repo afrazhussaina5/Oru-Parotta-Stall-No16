@@ -181,7 +181,6 @@ export async function reserve(
             ? "Please reduce the quantity of " + itemLabel(item) + "."
             : itemLabel(item) + " is sold out.",
         );
-        setItem(t, { ...item, stock: item.stock - qty });
         return {
           id,
           qty,
@@ -219,13 +218,12 @@ export async function release(db: Db, key: string, now: number, force = false) {
       if (!order || order.payment === "Paid" || order.payment === "Refunded")
         return;
       if (order.method === "cash") {
-        await restock(t, order.lines);
         order.stage = "Cancelled";
         order.payment = "Failed";
       }
       order.updated = now;
       record(t, order, "system", "Reservation expired");
-    } else await restock(t, hold.lines);
+    }
     t.remove("holds/" + key);
     signal(t);
   });
@@ -317,6 +315,16 @@ export async function place(
       expiresAt: expires,
     };
     if (instantCounterPayment) {
+      for (const line of h.lines) {
+        const item = await t.get<Item>(itemPath(line.id, line.addon));
+        check(
+          item && item.stock >= line.qty,
+          item?.stock
+            ? "Please reduce the quantity of " + line.name + "."
+            : line.name + " is sold out.",
+        );
+        setItem(t, { ...item, stock: item.stock - line.qty });
+      }
       o.orderId = await nextNumber(t, "LP");
       t.put("order_ids/" + o.orderId, { order: id });
       o.collection = String(randomInt(10000000, 100000000));
@@ -499,6 +507,16 @@ export async function updateOrder(
         "Cannot verify this payment.",
       );
       check(o.method !== "cash" || o.expiresAt > now, "Cash order expired.");
+      for (const line of o.lines) {
+        const item = await t.get<Item>(itemPath(line.id, line.addon));
+        check(
+          item && item.stock >= line.qty,
+          item?.stock
+            ? "Please reduce the quantity of " + line.name + "."
+            : line.name + " is sold out.",
+        );
+        setItem(t, { ...item, stock: item.stock - line.qty });
+      }
       if (id.startsWith("PAY")) {
         o.orderId = await nextNumber(t, "LP");
         t.put("order_ids/" + o.orderId, { order: id });
@@ -523,6 +541,7 @@ export async function updateOrder(
           created: now,
           actor: actor.email,
         });
+        if (o.stage === "Confirmed") await restock(t, o.lines);
       } else {
         check(
           o.stage === "Pending payment",
@@ -530,8 +549,6 @@ export async function updateOrder(
         );
         o.payment = "Failed";
       }
-      if (o.stage === "Pending payment" || o.stage === "Confirmed")
-        await restock(t, o.lines);
       if (o.stage !== "Completed") o.stage = "Cancelled";
     } else {
       const next = {
