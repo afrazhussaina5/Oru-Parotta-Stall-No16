@@ -39,6 +39,7 @@ export type Item = {
   enabled: boolean;
   veg: boolean;
   egg?: boolean;
+  variant?: string;
   image: string;
   badge: string;
   addon: boolean;
@@ -47,9 +48,13 @@ export type Item = {
 export const curryLabel = (item: Pick<Item, "veg">) =>
   item.veg ? "Veg Curry" : "Non-Veg Curry";
 export const itemLabel = (
-  item: Pick<Item, "name" | "veg" | "curry"> & { egg?: boolean },
+  item: Pick<Item, "name" | "veg" | "curry"> & {
+    egg?: boolean;
+    variant?: string;
+  },
 ) => {
   const name = item.name === "Nool Poratta" ? "Nool Parotta" : item.name;
+  if (item.variant) return name + " · " + item.variant;
   return (item.curry ? name + " · " + curryLabel(item) : name) +
     (item.egg ? " · Egg" : "");
 };

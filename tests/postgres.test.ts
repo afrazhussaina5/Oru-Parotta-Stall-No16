@@ -145,7 +145,7 @@ test(
   });
   const now = Date.now();
   const orderReq = {
-    total: 6900,
+    total: 7900,
     items: [{ id: "bun-veg", qty: 1 }],
   };
   const attempts = await Promise.allSettled(
@@ -307,7 +307,7 @@ test(
           store,
           {
             key: randomUUID(),
-            total: 19900,
+            total: 17500,
             items: [{ id: "killi-nonveg", qty: 1 }],
           },
           now,

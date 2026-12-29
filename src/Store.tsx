@@ -59,6 +59,7 @@ export function FoodLabel({ item }: { item: Item }) {
   );
 }
 function variantLabel(item: Item) {
+  if (item.variant) return item.variant;
   if (/^(kuthu|killi)\b/i.test(item.name)) {
     return item.egg ? "Egg" : item.veg ? "Veg" : "Non-Veg";
   }
@@ -421,16 +422,22 @@ export default function Store() {
                       </div>
                       <div className="card-body">
                         <h3>
-                          {choices.length === 1 && !item.curry && !item.egg && (
-                            <FoodLabel item={item} />
-                          )}
+                          {choices.length === 1 &&
+                            !item.curry &&
+                            !item.egg &&
+                            !item.variant && (
+                              <FoodLabel item={item} />
+                            )}
                           {item.name}
                         </h3>
                         <p>{item.description}</p>
                         {choices.map((choice) => {
                           const qty = cart[choice.id] || 0;
                           const showVariant =
-                            choices.length > 1 || choice.curry || choice.egg;
+                            choices.length > 1 ||
+                            choice.curry ||
+                            choice.egg ||
+                            !!choice.variant;
                           return (
                             <div
                               className={showVariant ? "curry-choice" : "row"}

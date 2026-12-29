@@ -93,6 +93,7 @@ function ItemForm({
       enabled: item.enabled,
       veg: !!f.veg,
       egg: !!f.egg,
+      variant: item.variant,
       curry: !item.addon && !!f.curry,
       position: +f.position,
       price: rupees(f.price),

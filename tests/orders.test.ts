@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { memory } from "../server/store.js";
 import { seedDemo } from "../server/demo.js";
 import { syncMenu } from "../server/menu.js";
+import { itemLabel } from "../src/model.js";
 import {
   counterCashOrder,
   counterOrder,
@@ -41,7 +42,7 @@ const chef: Staff = { ...admin, role: "kitchen" };
 const now = Date.UTC(2026, 0, 1);
 const basket = () => ({
   key: randomUUID(),
-  total: 6900,
+  total: 7900,
   items: [{ id: "bun-veg", qty: 1 }],
 });
 const checkout = (key: string) => ({
@@ -71,38 +72,47 @@ test("all dishes offer independent prices, stock, and veg-only choices", async (
   await seedDemo(db);
   const data = await catalog(db);
   const dishes = data.items.filter((i) => !i.addon);
-  assert.deepEqual(data.categories, ["Parottas", "Sides"]);
+  assert.deepEqual(data.categories, ["Parottas", "Combos", "Sides"]);
   assert.deepEqual(
     dishes.map((i) => [i.name, i.veg, i.price]),
     [
-      ["Bun Parotta", true, 6900],
-      ["Bun Parotta", false, 7900],
-      ["Killi Parotta", false, 19900],
-      ["Kuthu Parotta", true, 14900],
+      ["Formal Parotta", true, 6900],
+      ["Formal Parotta", false, 9500],
+      ["Bun Parotta", true, 7900],
+      ["Bun Parotta", false, 9900],
+      ["Gopi Parotta", true, 9500],
+      ["Nool Parotta", true, 9500],
+      ["Nool Parotta", false, 12500],
+      ["Killi Parotta", false, 17500],
+      ["Killi Parotta", false, 15000],
       ["Kuthu Parotta", false, 14900],
-      ["Nool Parotta", true, 12900],
-      ["Nool Parotta", false, 12900],
-      ["Gopi Parotta", true, 8900],
-      ["Formal Parotta", true, 8900],
-      ["Formal Parotta", false, 8900],
+      ["Kuthu Parotta", false, 12500],
+      ["Kuthu Parotta", false, 12500],
+      ["Kuthu Parotta", false, 9900],
+      ["Killi 3-Layer Combo (Buy 2)", false, 30000],
       ["Masala Roasted Kaju", true, 9900],
     ],
   );
-  assert.equal(new Set(dishes.map((i) => i.id)).size, 11);
+  assert.equal(new Set(dishes.map((i) => i.id)).size, 15);
   for (const item of data.items) {
     assert(
       item.description.trim().length >= 20,
       `Missing description for ${item.id}`,
     );
   }
-  const items = dishes.map((i) => ({ id: i.id, qty: 1 }));
+  const sampleDishes = dishes.slice(0, 12);
+  const items = sampleDishes.map((i) => ({ id: i.id, qty: 1 }));
   await assert.rejects(
     reserve(db, { ...basket(), items: [items[1]] }, now),
     /Prices changed/,
   );
   const hold = await reserve(
     db,
-    { ...basket(), items, total: 126900 },
+    {
+      ...basket(),
+      items,
+      total: sampleDishes.reduce((s, d) => s + d.price, 0),
+    },
     now,
     cashier,
   );
@@ -111,9 +121,7 @@ test("all dishes offer independent prices, stock, and veg-only choices", async (
   const kitchen = (await board(db, chef)).orders[0];
   assert.deepEqual(
     kitchen.lines.map((l) => l.name),
-    dishes.map((i) =>
-      i.curry ? i.name + (i.veg ? " · Veg Curry" : " · Non-Veg Curry") : i.name,
-    ),
+    sampleDishes.map((i) => itemLabel(i)),
   );
   const first = dishes[0];
   await manage(
@@ -130,7 +138,7 @@ test("all dishes offer independent prices, stock, and veg-only choices", async (
   assert.equal(updated.items[0].stock, 0);
   assert.equal(updated.items[0].curry, true);
   assert.equal(updated.items[1].stock, 47);
-  assert.equal(updated.items[1].price, 7900);
+  assert.equal(updated.items[1].price, 9500);
 });
 test("previous demo menu is hidden once, preserving the extra and receipts", async () => {
   const db = memory();
@@ -150,7 +158,7 @@ test("previous demo menu is hidden once, preserving the extra and receipts", asy
   });
   await seedDemo(db);
   const data = await catalog(db);
-  assert.equal(data.items.filter((i) => !i.addon).length, 11);
+  assert.equal(data.items.filter((i) => !i.addon).length, 15);
   assert.equal(data.items.find((i) => i.addon)?.price, 2500);
   assert.deepEqual(await db.get("receipts/sample"), { order: "LP-0001" });
   assert.equal(
@@ -178,9 +186,9 @@ test("syncMenu adds newly added default dishes and fills empty stall defaults wi
   await db.tx(syncMenu);
   const data = await catalog(db);
   assert.equal(data.items.find((i) => i.id === "bun-veg")?.stock, 7);
-  assert.equal(data.items.find((i) => i.id === "bun-veg")?.price, 7500);
+  assert.equal(data.items.find((i) => i.id === "bun-veg")?.price, 7900);
   assert.equal(data.items.find((i) => i.id === "kaju")?.price, 9900);
-  assert.equal(data.items.find((i) => i.id === "formal-nonveg")?.price, 8900);
+  assert.equal(data.items.find((i) => i.id === "formal-nonveg")?.price, 9500);
   assert.equal(data.config.location, "Stall No. 16");
   assert.equal(data.config.contact, "8500282097, 6300192136, 9515319643");
 });
@@ -218,8 +226,8 @@ test("counter cash checkout retries are idempotent and record payment immediatel
   assert.match(a.collection, /^\d{8}$/);
   assert.equal(z.id, a.id);
   assert.equal(a.payment, "Paid");
-  assert.equal((await catalog(db)).items[0].stock, 47);
-  assert.equal(summary([a], []).verified, 6900);
+  assert.equal((await catalog(db)).items.find((i) => i.id === "bun-veg")?.stock, 47);
+  assert.equal(summary([a], []).verified, 7900);
 });
 test("only verified payments issue unique IDs, even with retries and a stale sequence", async () => {
   const db = await setup();
@@ -280,13 +288,13 @@ test("only verified payments issue unique IDs, even with retries and a stale seq
 });
 test("atomic payment approval rejects competing claims and expired cash holds leave stock untouched", async () => {
   const db = await setup();
-  const bun = (await catalog(db)).items[0];
+  const bun = (await catalog(db)).items.find((i) => i.id === "bun-veg")!;
   await db.tx(async (tx) =>
     tx.put("menu_items/" + bun.id, { ...bun, stock: 1 }),
   );
   const h1 = await reserve(db, basket(), now);
   const h2 = await reserve(db, basket(), now);
-  assert.equal((await catalog(db)).items[0].stock, 1);
+  assert.equal((await catalog(db)).items.find((i) => i.id === "bun-veg")?.stock, 1);
   const o1 = await place(db, { ...onlineCheckout(h1.id), method: "cash" }, now);
   const o2 = await place(db, { ...onlineCheckout(h2.id), method: "cash" }, now);
   const results = await Promise.allSettled([
@@ -294,7 +302,7 @@ test("atomic payment approval rejects competing claims and expired cash holds le
     updateOrder(db, { id: o2.id, op: "approve" }, now, admin),
   ]);
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
-  assert.equal((await catalog(db)).items[0].stock, 0);
+  assert.equal((await catalog(db)).items.find((i) => i.id === "bun-veg")?.stock, 0);
 });
 test("only four paid orders of twelve can take forty-eight items", async () => {
   const db = await setup();
@@ -302,7 +310,7 @@ test("only four paid orders of twelve can take forty-eight items", async () => {
     Array.from({ length: 7 }, async () => {
       const h = await reserve(
         db,
-        { ...basket(), items: [{ id: "bun-veg", qty: 12 }], total: 82800 },
+        { ...basket(), items: [{ id: "bun-veg", qty: 12 }], total: 94800 },
         now,
       );
       return place(db, { ...onlineCheckout(h.id), method: "cash" }, now);
@@ -312,7 +320,7 @@ test("only four paid orders of twelve can take forty-eight items", async () => {
     orders.map((o) => updateOrder(db, { id: o.id, op: "approve" }, now, admin)),
   );
   assert.equal(results.filter((r) => r.status === "fulfilled").length, 4);
-  assert.equal((await catalog(db)).items[0].stock, 0);
+  assert.equal((await catalog(db)).items.find((i) => i.id === "bun-veg")?.stock, 0);
 });
 test("reject duplicate items, forged prices, and invalid quantities", async () => {
   const db = await setup();
@@ -397,7 +405,7 @@ test("verified income, paid add-ons, refunds and costs use independent dates", a
         { id: "bun-veg", qty: 1 },
         { id: "item9", qty: 2 },
       ],
-      total: 10900,
+      total: 11900,
     },
     now,
     cashier,
@@ -410,11 +418,11 @@ test("verified income, paid add-ons, refunds and costs use independent dates", a
     { category: "Gas", amount: 500, id: "1", created: now, note: "" },
   ];
   const s = summary([r], costs, now, tomorrow);
-  assert.equal(s.food, 6900);
+  assert.equal(s.food, 7900);
   assert.equal(s.extras, 4000);
-  assert.equal(s.profit, 10400);
+  assert.equal(s.profit, 11400);
   assert.equal(summary([r], costs).profit, -500);
-  assert.equal(summary([r], costs, tomorrow).net, -10900);
+  assert.equal(summary([r], costs, tomorrow).net, -11900);
   assert.equal(series([r], costs, now, Infinity, "Daily").length, 2);
   await assert.rejects(() =>
     updateOrder(db, { id: o.id, op: "refund" }, tomorrow, admin),
@@ -432,9 +440,9 @@ test("gateway requires matching paid link, invoiceNumber, INR and full amount", 
     paymentLink: "https://pmny.in/PAY0001",
     currency: "INR",
     status: "paid",
-    totalAmount: 69,
-    totalAmountCollected: 69,
-    transactions: [{ mihpayid: "mih_123", status: "success", amount: 69 }],
+    totalAmount: 79,
+    totalAmountCollected: 79,
+    transactions: [{ mihpayid: "mih_123", status: "success", amount: 79 }],
   };
   assert(matches(o, p));
   for (const override of [
@@ -566,7 +574,7 @@ test("admin toggles online/offline orders and enforces channel-specific payment 
     order: counter.id,
     orderId: "LP0001",
     method: "cash",
-    amount: 6900,
+    amount: 7900,
     status: "Paid",
     reference: "",
     paidAt: now,
@@ -666,7 +674,7 @@ test("staff can reconcile an online PayU payment idempotently, and matches rejec
       {
         invoiceNumber: o.id,
         paymentLink: "https://pmny.in/test",
-        totalAmount: 69,
+        totalAmount: 79,
         totalAmountCollected: 50,
         status: "partiallyPaid",
       },
@@ -682,7 +690,7 @@ test("staff can reconcile an online PayU payment idempotently, and matches rejec
     "createLink",
     async (args: PayuCreateLinkInput) => {
       createCalls++;
-      assert.equal(args.subAmount, 69);
+      assert.equal(args.subAmount, 79);
       assert.match(args.invoiceNumber, /^[A-Za-z0-9]+$/);
       assert.match(args.invoiceNumber, /^PAY0001/);
       generatedInvoice = args.invoiceNumber;
@@ -703,12 +711,12 @@ test("staff can reconcile an online PayU payment idempotently, and matches rejec
       invoiceNumber,
       paymentLink: "https://pmny.in/mock_1",
       currency: "INR",
-      totalAmount: 69,
-      totalAmountCollected: linkStatus === "paid" ? 69 : 0,
+      totalAmount: 79,
+      totalAmountCollected: linkStatus === "paid" ? 79 : 0,
       status: linkStatus,
       transactions:
         linkStatus === "paid"
-          ? [{ mihpayid: "mih_pay_1", status: "success", amount: 69 }]
+          ? [{ mihpayid: "mih_pay_1", status: "success", amount: 79 }]
           : [],
     };
   });
@@ -788,11 +796,11 @@ test("online payment verification issues one ID only after verified capture", as
       invoiceNumber,
       paymentLink: "https://pmny.in/mock_2",
       currency: "INR",
-      totalAmount: 69,
-      totalAmountCollected: captured ? 69 : 0,
+      totalAmount: 79,
+      totalAmountCollected: captured ? 79 : 0,
       status: captured ? "paid" : "active",
       transactions: captured
-        ? [{ transactionId: "tx_pay_2", status: "success", amount: 69 }]
+        ? [{ transactionId: "tx_pay_2", status: "success", amount: 79 }]
         : [],
     };
   });

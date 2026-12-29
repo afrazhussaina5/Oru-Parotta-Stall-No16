@@ -77,12 +77,12 @@ test("Vercel without Firebase serves a closed menu and rejects all live actions"
   const data = await response.json();
   assert.equal(data.demo, false);
   assert.equal(data.config.open, false);
-  assert.equal(data.items.length, 11);
+  assert.equal(data.items.length, 15);
   assert.deepEqual(
     data.items.map((i: { price: number }) => i.price),
     [
-      6900, 7900, 19900, 14900, 14900, 12900, 12900, 8900, 8900, 8900,
-      9900,
+      6900, 9500, 7900, 9900, 9500, 9500, 12500, 17500, 15000, 14900, 12500,
+      12500, 9900, 30000, 9900,
     ],
   );
   for (const action of [
@@ -133,11 +133,11 @@ test("/api/create-order, /api/verify-payment, and /api/payu-return enforce PayU 
     invoiceNumber,
     paymentLink: `https://pmny.in/${invoiceNumber}`,
     currency: "INR",
-    totalAmount: 69,
-    totalAmountCollected: captured ? 69 : 0,
+    totalAmount: 79,
+    totalAmountCollected: captured ? 79 : 0,
     status: captured ? "paid" : "active",
     transactions: captured
-      ? [{ mihpayid: "mih_http_1", status: "success", amount: 69 }]
+      ? [{ mihpayid: "mih_http_1", status: "success", amount: 79 }]
       : [],
   }));
 
@@ -149,7 +149,7 @@ test("/api/create-order, /api/verify-payment, and /api/payu-return enforce PayU 
     {
       key: crypto.randomUUID(),
       items: [{ id: "bun-veg", qty: 1 }],
-      total: 6900,
+      total: 7900,
     },
     now,
   );
@@ -211,7 +211,7 @@ test("/api/create-order, /api/verify-payment, and /api/payu-return enforce PayU 
   assert.deepEqual(createdBody, {
     invoice_number: createdBody.invoice_number,
     payment_url: `https://pmny.in/${createdBody.invoice_number}`,
-    amount: 6900,
+    amount: 7900,
     currency: "INR",
   });
   assert.match(capturedUrls.successURL || "", /\/api\/payu-return\?/);
@@ -266,7 +266,7 @@ test("/api/payu-webhook verifies reverse SHA-512 hash and confirms pending onlin
     {
       key: crypto.randomUUID(),
       items: [{ id: "bun-veg", qty: 1 }],
-      total: 6900,
+      total: 7900,
     },
     now,
   );
@@ -305,7 +305,7 @@ test("/api/payu-webhook verifies reverse SHA-512 hash and confirms pending onlin
   const fields = {
     key: "payu_key_1",
     txnid: order.id,
-    amount: "69.00",
+    amount: "79.00",
     productinfo: `LIVE PAROTTA Order ${order.id}`,
     firstname: "Webhook Guest",
     email: "guest@example.test",

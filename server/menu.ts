@@ -8,67 +8,138 @@ import {
 } from "../src/model.js";
 import { setItem } from "./orders.js";
 
+type DishVariant = {
+  id: string;
+  price: number;
+  veg: boolean;
+  egg?: boolean;
+  curry?: boolean;
+  variant?: string;
+};
+
 const dishes: {
   id: string;
   name: string;
-  veg?: number;
-  nonVeg?: number;
   category?: string;
+  image?: string;
+  badge?: string;
   description: string;
+  variants: DishVariant[];
 }[] = [
+  {
+    id: "formal",
+    name: "Formal Parotta",
+    description:
+      "Classic soft and flaky Malabar parotta folded fresh off the tawa, served with rich, comforting curry.",
+    variants: [
+      { id: "formal-veg", price: 69, veg: true, curry: true },
+      { id: "formal-nonveg", price: 95, veg: false, curry: true },
+    ],
+  },
   {
     id: "bun",
     name: "Bun Parotta",
-    veg: 69,
-    nonVeg: 79,
     description:
       "Thick, puffy Madurai-style bun parotta with crisp golden swirls outside, soft airy layers inside, served with rich curry.",
-  },
-  {
-    id: "killi",
-    name: "Killi Parotta",
-    nonVeg: 199,
-    description:
-      "Hand-torn flaky parotta soaked in slow-simmered spicy salna gravy, sealed and steamed in a fragrant banana leaf.",
-  },
-  {
-    id: "kuthu",
-    name: "Kuthu Parotta",
-    veg: 149,
-    nonVeg: 149,
-    description:
-      "Finely minced parotta tossed hot on the iron tawa with onions, curry leaves, crushed spices, and hearty curry.",
-  },
-  {
-    id: "nool",
-    name: "Nool Parotta",
-    veg: 129,
-    nonVeg: 129,
-    description:
-      "Delicate, thread-like string parotta coiled into crisp golden layers with a melt-in-mouth centre and warm curry.",
+    variants: [
+      { id: "bun-veg", price: 79, veg: true, curry: true },
+      { id: "bun-nonveg", price: 99, veg: false, curry: true },
+    ],
   },
   {
     id: "gopi",
     name: "Gopi Parotta",
-    veg: 89,
     description:
       "Flaky layered parotta paired with crispy cauliflower gobi tossed in bold, tangy South Indian masala.",
+    variants: [{ id: "gopi-veg", price: 95, veg: true, curry: false }],
   },
   {
-    id: "formal",
-    name: "Formal Parotta",
-    veg: 89,
-    nonVeg: 89,
+    id: "nool",
+    name: "Nool Parotta",
     description:
-      "Classic soft and flaky Malabar parotta folded fresh off the tawa, served with rich, comforting curry.",
+      "Delicate, thread-like string parotta coiled into crisp golden layers with a melt-in-mouth centre and warm curry.",
+    variants: [
+      { id: "nool-veg", price: 95, veg: true, curry: true },
+      { id: "nool-nonveg", price: 125, veg: false, curry: true },
+    ],
+  },
+  {
+    id: "killi",
+    name: "Killi Parotta",
+    description:
+      "Hand-torn flaky parotta soaked in slow-simmered spicy salna gravy, sealed and steamed in a fragrant banana leaf.",
+    variants: [
+      {
+        id: "killi-nonveg",
+        price: 175,
+        veg: false,
+        curry: true,
+        variant: "Non-Veg · 3 Layer",
+      },
+      {
+        id: "killi-2layer",
+        price: 150,
+        veg: false,
+        curry: true,
+        variant: "Non-Veg · 2 Layer",
+      },
+    ],
+  },
+  {
+    id: "kuthu",
+    name: "Kuthu Parotta",
+    description:
+      "Finely minced parotta tossed hot on the iron tawa with onions, curry leaves, crushed spices, and hearty curry.",
+    variants: [
+      {
+        id: "kuthu-nonveg",
+        price: 149,
+        veg: false,
+        curry: true,
+        variant: "Non-Veg",
+      },
+      {
+        id: "kuthu-nonveg-mini",
+        price: 125,
+        veg: false,
+        curry: true,
+        variant: "Non-Veg Mini",
+      },
+      {
+        id: "kuthu-egg",
+        price: 125,
+        veg: false,
+        egg: true,
+        curry: false,
+        variant: "Egg",
+      },
+      {
+        id: "kuthu-egg-mini",
+        price: 99,
+        veg: false,
+        egg: true,
+        curry: false,
+        variant: "Egg Mini",
+      },
+    ],
+  },
+  {
+    id: "killi-combo",
+    name: "Killi 3-Layer Combo (Buy 2)",
+    category: "Combos",
+    image: "/food/killi.webp",
+    badge: "Save ₹50",
+    description:
+      "2 × 3-Layer Non-Veg Killi Parotta steamed in fragrant banana leaf with rich salna — Buy 2 for ₹300.",
+    variants: [{ id: "killi-combo", price: 300, veg: false, curry: false }],
   },
   {
     id: "kaju",
     name: "Masala Roasted Kaju",
-    veg: 99,
     category: "Sides",
     description:
       "Crispy golden-roasted whole cashews tossed in bold South Indian masala, crushed pepper, and fragrant curry leaves.",
+    variants: [{ id: "kaju", price: 99, veg: true, curry: false }],
   },
 ];
 
@@ -95,27 +166,26 @@ export function defaultItemDescription(item: Pick<Item, "id" | "description">) {
 
 const base = { category: "Parottas", enabled: true, discount: 0, badge: "" };
 
-// Separate inventory IDs keep both curry choices independent through checkout.
+// Separate inventory IDs keep each variant independent through checkout.
 export function defaultMeals(stock: number) {
   const items: Item[] = [];
   let pos = 0;
   dishes.forEach((dish) => {
-    const choices = [
-      ...(dish.veg != null ? [true] : []),
-      ...(dish.nonVeg != null ? [false] : []),
-    ];
-    for (const veg of choices) {
+    for (const v of dish.variants) {
       items.push({
         ...base,
         category: dish.category ?? base.category,
-        id: dish.category ? dish.id : dish.id + (veg ? "-veg" : "-nonveg"),
+        badge: dish.badge ?? base.badge,
+        id: v.id,
         name: dish.name,
         description: dish.description,
-        price: (veg ? dish.veg! : dish.nonVeg!) * 100,
-        image: "/food/" + dish.id + ".webp",
+        price: v.price * 100,
+        image: dish.image ?? "/food/" + dish.id + ".webp",
         position: pos++,
-        veg,
-        curry: choices.length > 1,
+        veg: v.veg,
+        egg: !!v.egg,
+        variant: v.variant,
+        curry: v.curry ?? dish.variants.length > 1,
         addon: false,
         stock,
       });
@@ -129,7 +199,7 @@ export function closedCatalog(): Catalog {
   return {
     config: { ...emptyConfig, open: false, cash: false, online: false },
     items: defaultMeals(0),
-    categories: [base.category, "Sides"],
+    categories: [...categories],
     demo: false,
   };
 }
@@ -154,18 +224,39 @@ export async function installMenu(t: Tx, demo: boolean) {
       stock: demo ? 40 : 0,
     });
   }
-  t.put("settings/menu_version", { version: 5 });
+  t.put("settings/menu_version", { version: 6 });
 }
 
 export async function syncMenu(t: Tx) {
   const version =
     (await t.get<{ version: number }>("settings/menu_version"))?.version ?? 0;
-  if (version >= 5) return;
+  if (version >= 6) return;
   for (const item of defaultMeals(0)) {
     const existing = await t.get<Item>("menu_items/" + item.id);
     const target = item.id === "kaju" ? 100 : 1000;
     if (!existing) setItem(t, { ...item, stock: target });
-    else if (existing.stock === 0) setItem(t, { ...existing, stock: target });
+    else
+      setItem(t, {
+        ...existing,
+        name: item.name,
+        description: item.description,
+        category: item.category,
+        price: item.price,
+        badge: item.badge || existing.badge,
+        veg: item.veg,
+        egg: item.egg,
+        variant: item.variant,
+        curry: item.curry,
+        position: item.position,
+        enabled: true,
+        stock: existing.stock === 0 ? target : existing.stock,
+      });
+  }
+  for (const retiredId of ["killi-veg", "kuthu-veg"]) {
+    const retired = await t.get<Item>("menu_items/" + retiredId);
+    if (retired && retired.enabled) {
+      setItem(t, { ...retired, enabled: false });
+    }
   }
   const extra = await t.get<Item>("addons/item9");
   if (extra && extra.enabled && extra.stock === 0) {
@@ -184,7 +275,7 @@ export async function syncMenu(t: Tx) {
     if (next.location !== store.location || next.contact !== store.contact)
       t.put("settings/store", next);
   }
-  t.put("settings/menu_version", { version: 5 });
+  t.put("settings/menu_version", { version: 6 });
 }
 
 export async function initializeStall(t: Tx) {
