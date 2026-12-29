@@ -28,7 +28,7 @@ const dishes: {
 }[] = [
   {
     id: "formal",
-    name: "Formal Parotta",
+    name: "Classic Kerala Parotta",
     description:
       "Classic soft and flaky Malabar parotta folded fresh off the tawa, served with rich, comforting curry.",
     variants: [
@@ -48,7 +48,7 @@ const dishes: {
   },
   {
     id: "gopi",
-    name: "Gopi Parotta",
+    name: "Gobi Parotta",
     description:
       "Flaky layered parotta paired with crispy cauliflower gobi tossed in bold, tangy South Indian masala.",
     variants: [{ id: "gopi-veg", price: 95, veg: true, curry: false }],
@@ -66,6 +66,7 @@ const dishes: {
   {
     id: "killi",
     name: "Killi Parotta",
+    badge: "#Banana Leaf Surprise (Kizhi)",
     description:
       "Hand-torn flaky parotta soaked in slow-simmered spicy salna gravy, sealed and steamed in a fragrant banana leaf.",
     variants: [
@@ -89,29 +90,38 @@ const dishes: {
     id: "kuthu",
     name: "Kuthu Parotta",
     description:
-      "Finely minced parotta tossed hot on the iron tawa with onions, curry leaves, crushed spices, and hearty curry.",
+      "Finely minced parotta tossed hot on the iron tawa with onions, curry leaves, crushed spices, and hearty non-veg curry.",
     variants: [
       {
         id: "kuthu-nonveg",
         price: 149,
         veg: false,
         curry: true,
-        variant: "Non-Veg",
+        variant: "Regular",
       },
       {
         id: "kuthu-nonveg-mini",
         price: 125,
         veg: false,
         curry: true,
-        variant: "Non-Veg Mini",
+        variant: "Mini",
       },
+    ],
+  },
+  {
+    id: "kuthu-egg",
+    name: "Egg Kuthu Parotta",
+    image: "/food/kuthu.webp",
+    description:
+      "Finely minced parotta scrambled hot on the iron tawa with farm-fresh eggs, onions, curry leaves, and bold spices.",
+    variants: [
       {
         id: "kuthu-egg",
         price: 125,
         veg: false,
         egg: true,
         curry: false,
-        variant: "Egg",
+        variant: "Regular",
       },
       {
         id: "kuthu-egg-mini",
@@ -119,7 +129,7 @@ const dishes: {
         veg: false,
         egg: true,
         curry: false,
-        variant: "Egg Mini",
+        variant: "Mini",
       },
     ],
   },
@@ -224,13 +234,13 @@ export async function installMenu(t: Tx, demo: boolean) {
       stock: demo ? 40 : 0,
     });
   }
-  t.put("settings/menu_version", { version: 6 });
+  t.put("settings/menu_version", { version: 7 });
 }
 
 export async function syncMenu(t: Tx) {
   const version =
     (await t.get<{ version: number }>("settings/menu_version"))?.version ?? 0;
-  if (version >= 6) return;
+  if (version >= 7) return;
   for (const item of defaultMeals(0)) {
     const existing = await t.get<Item>("menu_items/" + item.id);
     const target = item.id === "kaju" ? 100 : 1000;
@@ -275,7 +285,7 @@ export async function syncMenu(t: Tx) {
     if (next.location !== store.location || next.contact !== store.contact)
       t.put("settings/store", next);
   }
-  t.put("settings/menu_version", { version: 6 });
+  t.put("settings/menu_version", { version: 7 });
 }
 
 export async function initializeStall(t: Tx) {

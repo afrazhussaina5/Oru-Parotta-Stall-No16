@@ -86,7 +86,7 @@ export const item = z.object({
   egg: bool.default(false),
   variant: text.max(40).optional(),
   image,
-  badge: text.max(24),
+  badge: text.max(40),
   addon: bool,
   position: number,
   previousStock: number.optional(),
