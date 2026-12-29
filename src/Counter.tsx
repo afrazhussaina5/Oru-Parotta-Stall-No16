@@ -270,8 +270,10 @@ export function PaymentStatus({
   const orders = data.orders.filter((o) =>
     inRange(o.paidAt || o.refundedAt || o.created),
   );
-  const paid = orders.filter((o) => o.payment === "Paid");
-  const refunded = orders.filter((o) => o.payment === "Refunded");
+  const paid = data.orders.filter((o) => inRange(o.paidAt));
+  const refunded = data.orders.filter(
+    (o) => o.payment === "Refunded" && inRange(o.refundedAt),
+  );
   const pending = orders.filter(
     (o) => o.payment === "Pending" || o.payment === "Under verification",
   );

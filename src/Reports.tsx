@@ -48,21 +48,28 @@ export default function Reports({ data, page, refresh }: PanelProps) {
   const lowStockItems = data.items.filter((i) => i.enabled && i.stock <= 5);
   const dailyMap = new Map<
     string,
-    { date: string; orders: number; cash: number; upi: number; online: number; expenses: number }
+    { date: string; orders: number; cash: number; upi: number; online: number; refunds: number; expenses: number }
   >();
   for (const o of data.orders) {
-    if (o.payment !== "Paid" || !o.paidAt) continue;
-    const d = dateIST(o.paidAt);
-    const entry = dailyMap.get(d) || { date: d, orders: 0, cash: 0, upi: 0, online: 0, expenses: 0 };
-    entry.orders += 1;
-    if (o.method === "cash") entry.cash += o.total;
-    else if (o.method === "upi") entry.upi += o.total;
-    else entry.online += o.total;
-    dailyMap.set(d, entry);
+    if (o.paidAt) {
+      const d = dateIST(o.paidAt);
+      const entry = dailyMap.get(d) || { date: d, orders: 0, cash: 0, upi: 0, online: 0, refunds: 0, expenses: 0 };
+      entry.orders += 1;
+      if (o.method === "cash") entry.cash += o.total;
+      else if (o.method === "upi") entry.upi += o.total;
+      else entry.online += o.total;
+      dailyMap.set(d, entry);
+    }
+    if (o.refundedAt) {
+      const d = dateIST(o.refundedAt);
+      const entry = dailyMap.get(d) || { date: d, orders: 0, cash: 0, upi: 0, online: 0, refunds: 0, expenses: 0 };
+      entry.refunds += o.total;
+      dailyMap.set(d, entry);
+    }
   }
   for (const e of data.expenses) {
     const d = dateIST(e.created);
-    const entry = dailyMap.get(d) || { date: d, orders: 0, cash: 0, upi: 0, online: 0, expenses: 0 };
+    const entry = dailyMap.get(d) || { date: d, orders: 0, cash: 0, upi: 0, online: 0, refunds: 0, expenses: 0 };
     entry.expenses += e.amount;
     dailyMap.set(d, entry);
   }
@@ -300,7 +307,7 @@ export default function Reports({ data, page, refresh }: PanelProps) {
                         <td className="p-2">{money(d.online)}</td>
                         <td className="p-2">{money(d.expenses)}</td>
                         <td className="p-2">
-                          <b>{money(gross - d.expenses)}</b>
+                          <b>{money(gross - d.refunds - d.expenses)}</b>
                         </td>
                       </tr>
                     );
