@@ -518,7 +518,7 @@ export function PaymentStatus({
                 disabled={busy}
                 onClick={() => enable(provider.id)}
               >
-                Enable
+                Enable {provider.title}
               </button>
             )}
           </section>

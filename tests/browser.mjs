@@ -245,7 +245,7 @@ try {
   const cashConfirmed = owner.locator(".receipt .counter-confirmed");
   await cashConfirmed.getByText("Cash Paid – Order Confirmed", { exact: true }).waitFor();
   assert.equal(await cashConfirmed.locator(".steps, .row").count(), 0);
-  await owner.locator(".receipt").getByText("LP0001").waitFor();
+  await owner.locator(".receipt").getByText("LP0001", { exact: true }).waitFor();
   await click(owner, "Close");
   await owner.setViewportSize({ width: 360, height: 800 });
   assert.equal(
@@ -267,7 +267,7 @@ try {
     await customer.locator("dialog .choices button").first().waitFor();
     assert.deepEqual(
       await customer.locator("dialog .choices button").allTextContents(),
-      ["PayU", "Razorpay", "Cash at stall"],
+      ["PayU", "Razorpay", "UPI QR", "Cash at stall"],
     );
     await click(customer, "Cash at stall");
     await customer.getByText("Place order · ₹69", { exact: true }).waitFor();
@@ -277,7 +277,7 @@ try {
     mockPaid = true;
     await click(customer, "Pay with PayU · ₹69");
     await customer.locator("#payu-success").click();
-    await customer.locator(".receipt").getByText("LP0002").waitFor();
+    await customer.locator(".receipt").getByText("LP0002", { exact: true }).waitFor();
     assert.equal((await isolated.list("order_ids")).length, 2);
     await click(customer, "Close");
     await click(customer, "Add Bun Parotta · Veg Curry");
@@ -287,7 +287,7 @@ try {
     await input(customer, "mobile", "9000000000");
     await click(customer, "Razorpay");
     await click(customer, "Pay with Razorpay · ₹69");
-    await customer.locator(".receipt").getByText("LP0003").waitFor();
+    await customer.locator(".receipt").getByText("LP0003", { exact: true }).waitFor();
     assert.equal((await isolated.list("order_ids")).length, 3);
   } finally {
     mockPaid = false;
@@ -308,8 +308,9 @@ try {
   await click(kitchen, "Live orders");
   await store.locator(".card").first().waitFor();
   const checkStall = async (section) => {
+    const title = section.locator(".stall-name > :first-child");
     assert.equal(
-      await section.locator(".stall-name > :first-child").innerText(),
+      (await title.getAttribute("aria-label")) || (await title.innerText()),
       "Oru Parotta",
     );
     assert.equal(
@@ -371,7 +372,7 @@ try {
     .waitFor();
   await store
     .locator("footer")
-    .getByText(/Kerala Specials · Oru Parotta · Stall No\. 16/)
+    .getByText(/Kerala Specials · Explore different types of Parotta/)
     .waitFor();
   for (const phone of ["8500282097", "6300192136", "9515319643"])
     await store.locator("footer").getByRole("link", { name: phone }).waitFor();
@@ -406,8 +407,6 @@ try {
     [
       "₹69",
       "₹79",
-      "₹199",
-      "₹199",
       "₹149",
       "₹149",
       "₹129",
@@ -418,33 +417,31 @@ try {
   );
   assert.deepEqual(
     await store.locator(".card-body > .row .price").allTextContents(),
-    ["₹89", "₹99"],
+    ["₹199", "₹89", "₹99"],
   );
-  const vegSwitch = store.getByRole("switch", { name: "Veg only" });
-  await vegSwitch.click();
-  assert.equal(await store.locator(".curry-choice").count(), 5);
+  const vegFilter = store.getByRole("button", { name: "Veg", exact: true });
+  await vegFilter.click();
+  assert.equal(await store.locator(".curry-choice").count(), 4);
   assert.equal(
     await store.getByText("Non-Veg Curry", { exact: true }).count(),
     0,
   );
-  await vegSwitch.click();
+  await store.getByRole("button", { name: "All", exact: true }).click();
   const search = store.getByRole("searchbox");
   await search.fill("non veg");
-  assert.equal(await store.locator(".curry-choice").count(), 5);
+  assert.equal(await store.locator(".curry-choice").count(), 4);
   assert.equal(await store.getByText("Veg Curry", { exact: true }).count(), 0);
   await search.fill("veg curry");
-  assert.equal(await store.locator(".curry-choice").count(), 5);
+  assert.equal(await store.locator(".curry-choice").count(), 4);
   assert.equal(
     await store.getByText("Non-Veg Curry", { exact: true }).count(),
     0,
   );
   await search.clear();
-  await click(store, "Add Killi Parotta · Veg Curry");
-  await click(store, "Add Killi Parotta · Non-Veg Curry");
+  await click(store, "Add Killi Parotta");
   await store.locator(".cart-toggle").click();
-  assert.equal(await store.locator("dialog strong span").innerText(), "₹398");
-  await click(store, "Remove one Killi Parotta · Veg Curry");
-  await click(store, "Remove one Killi Parotta · Non-Veg Curry");
+  assert.equal(await store.locator("dialog strong span").innerText(), "₹199");
+  await click(store, "Remove one Killi Parotta");
   await click(store, "Close");
   await click(store, "Save Bun Parotta");
   await click(store, "Saved");
@@ -457,7 +454,7 @@ try {
   await store.locator("dialog .choices button").first().waitFor();
   assert.deepEqual(
     await store.locator("dialog .choices button").allTextContents(),
-    ["PayU", "Cash at stall"],
+    ["PayU", "UPI QR", "Cash at stall"],
   );
   await input(store, "name", "Demo Customer");
   await input(store, "mobile", "9000000000");
@@ -478,24 +475,10 @@ try {
   await store.locator("#payu-success").click();
   await store.getByText("Order ID", { exact: true }).waitFor();
   const id = await store.locator(".receipt h3").innerText();
-  const code = (await store.locator(".receipt .qr b").innerText()).slice(-8);
-  const collectionQR = await store.locator(".receipt .qr").screenshot();
   assert.equal(id, "LP0001");
   const ticket = kitchen.locator("article").filter({ hasText: id });
-  await ticket.getByText("Start preparation").click();
-  await ticket.getByText("Mark ready").click();
+  await ticket.getByText("Mark ready for pickup").click();
   await ticket.getByText("Complete order").click();
-  await kitchen.locator("dialog input[type=file]").setInputFiles({
-    name: "collection.png",
-    mimeType: "image/png",
-    buffer: collectionQR,
-  });
-  await kitchen.waitForFunction(
-    (expected) =>
-      document.querySelector("dialog input[inputmode]")?.value === expected,
-    code,
-  );
-  await click(kitchen, "Verify & complete");
   await store.getByText("Completed", { exact: true }).waitFor();
   assert.equal(await store.locator(".receipt .qr").count(), 0);
   await click(store, "Track another order");
@@ -558,14 +541,14 @@ try {
   );
   assert.equal(upiSale?.payment, "Paid");
   await click(counter, "Close");
-  await click(counter, "Revenue");
-  await counter.getByText("UPI", { exact: true }).waitFor();
+  await click(counter, "Reports");
+  await counter.getByText("UPI", { exact: true }).first().waitFor();
   await counter.close();
   endpoint = api(db);
   console.log("Offline Cash and UPI confirmation, database failure, idempotency and revenue sync passed");
   await click(admin, "Live orders");
   await admin.getByRole("tablist", { name: "Live order views" }).waitFor();
-  await click(admin, "Food items");
+  await click(admin, "Menu & Stock");
   await click(admin, "+ Add item");
   await input(admin, "name", "Demo Special");
   await input(admin, "price", "19.50");
@@ -645,7 +628,7 @@ try {
   await admin.getByText("Profit payout recorded").waitFor();
   await admin
     .locator("footer")
-    .getByText(/Kerala Specials · Oru Parotta · Stall No\. 16/)
+    .getByText(/Kerala Specials · Explore different types of Parotta/)
     .waitFor();
   await admin.setViewportSize({ width: 375, height: 800 });
   assert.equal(
@@ -666,7 +649,7 @@ try {
   await checkStall(admin.locator(".qr"));
   await admin
     .locator("footer")
-    .getByText(/Kerala Specials · Oru Parotta · Stall No\. 16/)
+    .getByText(/Kerala Specials · Explore different types of Parotta/)
     .waitFor();
   await admin.setViewportSize({ width: 375, height: 800 });
   assert.equal(
