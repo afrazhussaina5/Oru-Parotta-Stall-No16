@@ -54,10 +54,18 @@ export default function Reports({ data, page, refresh }: PanelProps) {
     if (o.paidAt) {
       const d = dateIST(o.paidAt);
       const entry = dailyMap.get(d) || { date: d, orders: 0, cash: 0, upi: 0, online: 0, refunds: 0, expenses: 0 };
-      entry.orders += 1;
-      if (o.method === "cash") entry.cash += o.total;
-      else if (o.method === "upi") entry.upi += o.total;
-      else entry.online += o.total;
+      if (o.payment === "Paid") {
+        entry.orders += 1;
+        if (o.method === "cash") entry.cash += o.total;
+        else if (o.method === "upi") entry.upi += o.total;
+        else entry.online += o.total;
+      } else if (o.method === "cash") {
+        entry.cash += o.total;
+      } else if (o.method === "upi") {
+        entry.upi += o.total;
+      } else {
+        entry.online += o.total;
+      }
       dailyMap.set(d, entry);
     }
     if (o.refundedAt) {
@@ -82,8 +90,12 @@ export default function Reports({ data, page, refresh }: PanelProps) {
   }));
   const netIncome = { cash: 0, upi: 0, online: 0, razorpay: 0 };
   const itemStats = new Map<string, { name: string; qty: number; revenue: number }>();
+  let paidOrderCount = 0;
+  let completedPaidCount = 0;
   for (const o of data.orders) {
     if (o.payment !== "Paid" || !o.paidAt || o.paidAt < from || o.paidAt >= to) continue;
+    paidOrderCount += 1;
+    if (o.stage === "Completed") completedPaidCount += 1;
     netIncome[o.method] += o.total;
     for (const l of o.lines) {
       const cur = itemStats.get(l.name) || { name: l.name, qty: 0, revenue: 0 };
@@ -94,6 +106,7 @@ export default function Reports({ data, page, refresh }: PanelProps) {
   }
   const itemRows = [...itemStats.values()].sort((a, b) => b.revenue - a.revenue || b.qty - a.qty);
   const netSalesTotal = itemRows.reduce((n, i) => n + i.revenue, 0);
+  const avgPaidOrder = paidOrderCount ? Math.round(netSalesTotal / paidOrderCount) : 0;
   const topChart = itemRows.slice(0, 7).map((item) => ({
     name: item.name.length > 20 ? item.name.slice(0, 19) + "…" : item.name,
     Sold: item.qty,
@@ -111,7 +124,7 @@ export default function Reports({ data, page, refresh }: PanelProps) {
     "Net revenue": money(s.net),
     "Net profit": money(s.profit),
     "Gross paid": money(s.verified),
-    "Total orders": s.orders,
+    "Paid orders": paidOrderCount,
     "Food sales": money(netSalesTotal),
     Refunds: money(s.refunds),
     Expenses: money(s.costs),
@@ -120,8 +133,8 @@ export default function Reports({ data, page, refresh }: PanelProps) {
     Online: money(netIncome.online),
     Razorpay: money(netIncome.razorpay),
     ["Pending (" + s.pendingCount + ")"]: money(s.pending),
-    Completed: s.completed,
-    "Average order": money(s.average),
+    Completed: completedPaidCount,
+    "Average order": money(avgPaidOrder),
     "Best seller": itemRows[0]?.name || "—",
   });
   function download() {
@@ -215,7 +228,7 @@ export default function Reports({ data, page, refresh }: PanelProps) {
               [
                 "Net revenue",
                 "Net profit",
-                "Total orders",
+                "Paid orders",
                 "Cash",
                 "UPI",
                 "Online",
