@@ -43,8 +43,10 @@ export function summary(
     extras,
     pending: pending.reduce((n, o) => n + o.total, 0),
     pendingCount: pending.length,
-    orders: placed.length,
-    completed: placed.filter((o) => o.stage === "Completed").length,
+    orders: paid.filter((o) => o.payment === "Paid").length,
+    completed: paid.filter(
+      (o) => o.payment === "Paid" && o.stage === "Completed",
+    ).length,
     average: paid.length ? Math.round(verified / paid.length) : 0,
     top: [...sold].sort((a, b) => b[1] - a[1]),
   };
