@@ -149,6 +149,7 @@ const dishes: {
     id: "kaju",
     name: "Masala Roasted Kaju",
     category: "Specials",
+    image: "/food/kaju.avif",
     description:
       "Crispy golden-roasted whole cashews tossed in bold South Indian masala, crushed pepper, and fragrant curry leaves.",
     variants: [{ id: "kaju", price: 99, veg: true, curry: false }],
@@ -236,13 +237,13 @@ export async function installMenu(t: Tx, demo: boolean) {
       stock: demo ? 40 : 0,
     });
   }
-  t.put("settings/menu_version", { version: 9 });
+  t.put("settings/menu_version", { version: 10 });
 }
 
 export async function syncMenu(t: Tx) {
   const version =
     (await t.get<{ version: number }>("settings/menu_version"))?.version ?? 0;
-  if (version >= 9) return;
+  if (version >= 10) return;
   for (const item of defaultMeals(0)) {
     const existing = await t.get<Item>("menu_items/" + item.id);
     const target = item.id === "kaju" ? 100 : 1000;
@@ -254,6 +255,7 @@ export async function syncMenu(t: Tx) {
         description: item.description,
         category: item.category,
         price: item.price,
+        image: item.image,
         badge: item.badge || existing.badge,
         veg: item.veg,
         egg: item.egg,
@@ -287,7 +289,7 @@ export async function syncMenu(t: Tx) {
     if (next.location !== store.location || next.contact !== store.contact)
       t.put("settings/store", next);
   }
-  t.put("settings/menu_version", { version: 9 });
+  t.put("settings/menu_version", { version: 10 });
 }
 
 export async function initializeStall(t: Tx) {
