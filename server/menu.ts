@@ -83,6 +83,7 @@ const dishes: {
   {
     id: "kuthu",
     name: "Kuthu Parotta",
+    image: "/food/kuthu.jpg",
     badge: "#TawaChopParotta",
     description:
       "Finely minced parotta tossed hot on the iron tawa with onions, curry leaves, crushed spices, and hearty non-veg curry.",
@@ -107,7 +108,7 @@ const dishes: {
     id: "kuthu-egg",
     name: "Egg Kuthu Parotta",
     badge: "#TawaChopParotta",
-    image: "/food/kuthu.webp",
+    image: "/food/kuthu.jpg",
     description:
       "Finely minced parotta scrambled hot on the iron tawa with farm-fresh eggs, onions, curry leaves, and bold spices.",
     variants: [
@@ -238,13 +239,13 @@ export async function installMenu(t: Tx, demo: boolean) {
       stock: demo ? 40 : 0,
     });
   }
-  t.put("settings/menu_version", { version: 12 });
+  t.put("settings/menu_version", { version: 13 });
 }
 
 export async function syncMenu(t: Tx) {
   const version =
     (await t.get<{ version: number }>("settings/menu_version"))?.version ?? 0;
-  if (version >= 12) return;
+  if (version >= 13) return;
   for (const item of defaultMeals(0)) {
     const existing = await t.get<Item>("menu_items/" + item.id);
     const target = item.id === "kaju" ? 100 : 1000;
@@ -290,7 +291,7 @@ export async function syncMenu(t: Tx) {
     if (next.location !== store.location || next.contact !== store.contact)
       t.put("settings/store", next);
   }
-  t.put("settings/menu_version", { version: 12 });
+  t.put("settings/menu_version", { version: 13 });
 }
 
 export async function initializeStall(t: Tx) {
