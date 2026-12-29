@@ -201,7 +201,7 @@ function Website({
     online: "PayU (Online orders)",
     razorpay: "Razorpay (Online orders)",
     cash: "Cash at stall",
-    upi: "UPI QR (Offline orders)",
+    upi: "UPI QR",
   };
   return (
     <form

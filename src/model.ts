@@ -5,7 +5,7 @@ export const methods = {
   razorpay: "Razorpay",
 };
 export type Method = keyof typeof methods;
-export const onlineMethods: readonly Method[] = ["online", "razorpay", "cash"];
+export const onlineMethods: readonly Method[] = ["online", "razorpay", "upi", "cash"];
 export const offlineMethods: readonly Method[] = ["cash", "upi"];
 export function availableMethods(config: Config, walkIn: boolean): Method[] {
   const allowed = walkIn ? offlineMethods : onlineMethods;

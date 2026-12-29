@@ -185,8 +185,8 @@ export async function manage(
         "Configure Razorpay server credentials first.",
       );
       check(
-        !cfg.open || cfg.online || cfg.cash,
-        "Enable PayU or Cash at stall to accept online orders.",
+        !cfg.open || cfg.online || cfg.razorpay || cfg.upi || cfg.cash,
+        "Enable PayU, Razorpay, UPI QR, or Cash at stall to accept online orders.",
       );
       check(
         !cfg.offlineOpen || cfg.cash || cfg.upi,

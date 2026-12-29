@@ -275,8 +275,9 @@ export async function place(
       check(
         (b.method === "online" && s.online && gatewayEnabled(db)) ||
           (b.method === "razorpay" && s.razorpay && razorpayEnabled(db)) ||
+          (b.method === "upi" && s.upi) ||
           (b.method === "cash" && s.cash),
-        "Online orders only accept PayU, Razorpay, or Cash at stall when configured.",
+        "Online orders only accept PayU, Razorpay, UPI QR, or Cash at stall when configured.",
       );
     }
     check(!s.pickupRequired || b.pickup, "Choose a pickup time.");
