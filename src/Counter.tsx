@@ -34,9 +34,7 @@ export function Counter({
 }) {
   const key = useRef(crypto.randomUUID());
   const [placing, setPlacing] = useState(false);
-  const [method, setMethod] = useState<"cash" | "upi">(() =>
-    data.config.cash ? "cash" : "upi",
-  );
+  const [success, setSuccess] = useState("");
   const { busy, error, run } = useTask();
   const today = dateIST(Date.now());
   const paid = orders.filter(
@@ -63,6 +61,7 @@ export function Counter({
   const payment = data.config.cash || data.config.upi;
   function placeOrder(paymentMethod: "cash" | "upi") {
     if (!offlineOpen || !data.config[paymentMethod] || !total || !hasMainDish || busy) return;
+    setSuccess("");
     const payload = {
       key: key.current,
       method: paymentMethod,
@@ -89,6 +88,7 @@ export function Counter({
       setPlacing(false);
       key.current = crypto.randomUUID();
       clear();
+      setSuccess("Order Completed Successfully");
       complete(order);
       void refresh();
     });
@@ -152,6 +152,7 @@ export function Counter({
           </p>
         )}
         <Notice error={error} />
+        {success && <p className="soft" role="status">{success}</p>}
         <div className="toolbar counter-total">
           {qty > 0 && (
             <button className="link" onClick={clear}>
@@ -163,7 +164,7 @@ export function Counter({
               className="primary"
               disabled={!offlineOpen || !total || !hasMainDish || busy}
               onClick={() => {
-                setMethod(data.config.cash ? "cash" : "upi");
+                setSuccess("");
                 setPlacing(true);
               }}
             >
@@ -175,83 +176,54 @@ export function Counter({
       </div>
       <h3>Counter orders</h3>
       {placing && (
-        <Modal title="Place order" close={() => setPlacing(false)}>
+        <Modal title="Place order" close={() => !busy && setPlacing(false)}>
           <div className="stack">
-            <p>Choose the payment method · {money(total)}</p>
+            <p>Select payment method to complete order · {money(total)}</p>
             <div className="choices">
               {data.config.cash && (
                 <button
                   type="button"
-                  aria-pressed={method === "cash"}
-                  className={method === "cash" ? "primary" : "secondary"}
+                  className="primary"
                   disabled={busy}
-                  onClick={() => setMethod("cash")}
+                  onClick={() => placeOrder("cash")}
                 >
-                  Cash
+                  {busy ? "Recording…" : "Cash"}
                 </button>
               )}
               {data.config.upi && (
                 <button
                   type="button"
-                  aria-pressed={method === "upi"}
-                  className={method === "upi" ? "primary" : "secondary"}
-                  disabled={busy}
-                  onClick={() => setMethod("upi")}
+                  className="primary"
+                  disabled={busy || (!data.demo && !data.config.upiId && !data.config.qr)}
+                  onClick={() => placeOrder("upi")}
                 >
-                  UPI
+                  {busy ? "Recording…" : "UPI"}
                 </button>
               )}
             </div>
-            {method === "cash" && data.config.cash && (
-              <div className="stack">
-                <p>Click only after receiving the cash from the customer.</p>
-                <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={() => placeOrder("cash")}
-                >
-                  {busy ? "Confirming cash…" : "Confirm cash received"}
-                </button>
-              </div>
-            )}
-            {method === "upi" && data.config.upi && (
-              <div className="stack">
-                {data.demo ? (
-                  <p className="warning">Demo only · do not send money.</p>
-                ) : data.config.qr ? (
-                  <div className="qr">
-                    <img width={188} src={data.config.qr} alt="Merchant UPI QR" />
-                    <b>{money(total)}</b>
-                  </div>
-                ) : data.config.upiId ? (
-                  <div className="qr">
-                    <QRCodeSVG
-                      size={180}
-                      value={
-                        "upi://pay?" +
-                        new URLSearchParams({
-                          pa: data.config.upiId,
-                          pn: "LIVE PAROTTA",
-                          am: (total / 100).toFixed(2),
-                          cu: "INR",
-                        }).toString()
-                      }
-                    />
-                    <b>{money(total)} · {data.config.upiId}</b>
-                  </div>
-                ) : (
-                  <p className="warning">Configure the merchant UPI ID or QR in Website settings.</p>
-                )}
-                {!data.demo && <p>Verify the transfer in the merchant UPI account before confirming.</p>}
-                <button
-                  type="button"
-                  className="primary"
-                  disabled={busy || (!data.config.upiId && !data.config.qr)}
-                  onClick={() => placeOrder("upi")}
-                >
-                  {busy ? "Confirming payment…" : "Confirm Payment"}
-                </button>
-              </div>
+            {data.config.upi && !data.demo && (data.config.qr || data.config.upiId) && (
+              data.config.qr ? (
+                <div className="qr">
+                  <img width={160} src={data.config.qr} alt="Merchant UPI QR" />
+                  <b>{money(total)}</b>
+                </div>
+              ) : (
+                <div className="qr">
+                  <QRCodeSVG
+                    size={160}
+                    value={
+                      "upi://pay?" +
+                      new URLSearchParams({
+                        pa: data.config.upiId,
+                        pn: "LIVE PAROTTA",
+                        am: (total / 100).toFixed(2),
+                        cu: "INR",
+                      }).toString()
+                    }
+                  />
+                  <b>{money(total)} · {data.config.upiId}</b>
+                </div>
+              )
             )}
             <Notice error={error} />
           </div>

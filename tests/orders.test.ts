@@ -604,7 +604,7 @@ test("counter cash placement is idempotent and immediately records paid sales", 
   const retry = await counterCashOrder(db, request, now + 1, cashier);
   assert.equal(retry.id, first.id);
   assert.equal(first.payment, "Paid");
-  assert.equal(first.stage, "Confirmed");
+  assert.equal(first.stage, "Completed");
   assert.equal(first.orderId, "LP0001");
   assert.equal((await db.list("order_ids")).length, 1);
   assert.equal((await db.list("payments")).length, 1);
@@ -629,7 +629,7 @@ test("counter UPI is confirmed only when selected and records one paid sale", as
   const retry = await counterOrder(db, request, now + 1, cashier);
   assert.equal(retry.id, first.id);
   assert.equal(first.payment, "Paid");
-  assert.equal(first.stage, "Confirmed");
+  assert.equal(first.stage, "Completed");
   assert.equal(first.method, "upi");
   assert.equal(first.orderId, "LP0001");
   const payments = await db.list<{ amount: number; status: string }>("payments");

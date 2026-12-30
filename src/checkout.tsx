@@ -448,7 +448,9 @@ export function Receipt({
   }
   const collect = o.stage !== "Completed" && o.stage !== "Cancelled";
   const counterConfirmed =
-    o.walkIn && o.payment === "Paid" && o.stage === "Confirmed";
+    o.walkIn &&
+    o.payment === "Paid" &&
+    (o.stage === "Confirmed" || o.stage === "Completed");
   return (
     <div className="receipt stack">
       <Brand logo={config.logo} />
@@ -469,9 +471,9 @@ export function Receipt({
             <small>
               <strong>
                 {o.walkIn && o.method === "cash"
-                  ? "Cash Paid – Order Confirmed"
+                  ? "Order Completed Successfully · Cash Paid"
                   : o.walkIn && o.method === "upi"
-                    ? "UPI Payment – Order Confirmed"
+                    ? "Order Completed Successfully · UPI Paid"
                     : "Payment confirmed"}{" "}
                 · {when(o.paidAt || o.created)} IST
               </strong>
@@ -488,7 +490,7 @@ export function Receipt({
           <strong>{when(o.created)} IST</strong>
         </small>
       )}
-      {paid && o.stage !== "Ready for pickup" && (
+      {paid && o.stage !== "Ready for pickup" && o.stage !== "Completed" && (
         <div className="soft counter-confirmed">
           <b>
             Payment confirmed! Order {number} is being prepared at{" "}
@@ -522,9 +524,7 @@ export function Receipt({
         <div className={"soft stack" + (counterConfirmed ? " counter-confirmed" : "")}>
           <b>
             {counterConfirmed
-              ? o.method === "cash"
-                ? "Cash Paid – Order Confirmed"
-                : "UPI Payment – Order Confirmed"
+              ? `Order Completed Successfully · ${o.method === "cash" ? "Cash Paid" : "UPI Paid"}`
               : o.stage}
           </b>
           {!counterConfirmed && o.stage !== "Cancelled" && (
