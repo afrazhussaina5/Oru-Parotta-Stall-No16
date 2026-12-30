@@ -517,6 +517,11 @@ export function Receipt({
       {o.stage === "Pending payment" && o.method === "cash" && (
         <div className="hint stack">
           <b>Ref: {o.id}</b>
+          <div className="steps" aria-label="Order progress">
+            {stages.slice(0, 5).map((stage, i) => (
+              <span key={stage} className={i === 0 ? "done" : ""} />
+            ))}
+          </div>
           <span>
             Show this reference &amp; pay at {config.location || "Stall No. 16"}{" "}
             counter to confirm &amp; collect your order.
@@ -586,13 +591,6 @@ export function Receipt({
         </small>
         {o.instructions && <p>{o.instructions}</p>}
       </div>
-      {!o.walkIn && collect && paid && o.collection && (
-        <div className="qr">
-          <QRCodeSVG value={number + ":" + o.collection} size={136} />
-          <b>Collection code · {o.collection}</b>
-          <small>Show at pickup</small>
-        </div>
-      )}
       {issued && (
         <button onClick={() => window.print()} className="secondary no-print">
           <Printer size={17} />
