@@ -678,6 +678,7 @@ function loadRazorpay() {
 async function payRazorpay(
   current: Recent | { id: string; method?: "online" | "razorpay" },
   onOpen?: () => void,
+  onClose?: () => void,
 ) {
   const counter = !("key" in current);
   const [started] = await Promise.all([
@@ -700,6 +701,7 @@ async function payRazorpay(
     const finish = (err?: unknown) => {
       if (settled) return;
       settled = true;
+      onClose?.();
       if (err) reject(err);
       else resolve();
     };
@@ -711,6 +713,7 @@ async function payRazorpay(
       name: "Oru Parotta · Stall 16",
       description: "Parotta order",
       handler: (payment) => {
+        onClose?.();
         void (async () => {
           try {
             const body = { id: current.id, ...payment };
@@ -753,8 +756,9 @@ async function payRazorpay(
 export async function payOnline(
   current: Recent | { id: string; method?: "online" | "razorpay" },
   onOpen?: () => void,
+  onClose?: () => void,
 ) {
-  if (current.method === "razorpay") return payRazorpay(current, onOpen);
+  if (current.method === "razorpay") return payRazorpay(current, onOpen, onClose);
   const counter = !("key" in current);
   const result = counter
     ? await api<{
@@ -814,6 +818,11 @@ export function Track({
       select({ ...current, orderId: data.orderId });
   }, [current, data, select]);
   useEffect(() => {
+    if (paying && data && data.id === current?.id && data.payment === "Paid") {
+      setPaying(false);
+    }
+  }, [paying, data, current]);
+  useEffect(() => {
     if (
       !current?.autoPay ||
       autoPaid.current === current.id ||
@@ -831,6 +840,7 @@ export function Track({
             method: data.method === "razorpay" ? "razorpay" : "online",
           },
           () => setPaying(true),
+          () => setPaying(false),
         );
       } finally {
         setPaying(false);
@@ -906,6 +916,7 @@ export function Track({
                                     : "online",
                               },
                               () => setPaying(true),
+                              () => setPaying(false),
                             );
                           } finally {
                             setPaying(false);
