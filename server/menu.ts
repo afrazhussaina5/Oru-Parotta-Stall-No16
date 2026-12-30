@@ -147,7 +147,15 @@ const dishes: {
     image: "/food/gobi.jpg",
     description:
       "Flaky layered parotta paired with crispy cauliflower gobi tossed in bold, tangy South Indian masala.",
-    variants: [{ id: "gopi-veg", price: 95, veg: true, curry: false }],
+    variants: [
+      {
+        id: "gopi-veg",
+        price: 95,
+        veg: true,
+        curry: false,
+        variant: "With Gobi Curry",
+      },
+    ],
   },
   {
     id: "kaju",
@@ -241,13 +249,13 @@ export async function installMenu(t: Tx, demo: boolean) {
       stock: demo ? 40 : 0,
     });
   }
-  t.put("settings/menu_version", { version: 16 });
+  t.put("settings/menu_version", { version: 17 });
 }
 
 export async function syncMenu(t: Tx) {
   const version =
     (await t.get<{ version: number }>("settings/menu_version"))?.version ?? 0;
-  if (version >= 16) return;
+  if (version >= 17) return;
   for (const item of defaultMeals(0)) {
     const existing = await t.get<Item>("menu_items/" + item.id);
     const target = item.id === "kaju" ? 100 : 1000;
@@ -293,7 +301,7 @@ export async function syncMenu(t: Tx) {
     if (next.location !== store.location || next.contact !== store.contact)
       t.put("settings/store", next);
   }
-  t.put("settings/menu_version", { version: 16 });
+  t.put("settings/menu_version", { version: 17 });
 }
 
 export async function initializeStall(t: Tx) {

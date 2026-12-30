@@ -419,15 +419,16 @@ try {
       "₹125",
       "₹125",
       "₹99",
+      "₹95",
     ],
   );
   assert.deepEqual(
     await store.locator(".card-body > .row .price").allTextContents(),
-    ["₹300", "₹95", "₹99"],
+    ["₹300", "₹99"],
   );
   const vegFilter = store.getByRole("button", { name: "Veg", exact: true });
   await vegFilter.click();
-  assert.equal(await store.locator(".curry-choice").count(), 3);
+  assert.equal(await store.locator(".curry-choice").count(), 4);
   assert.equal(
     await store.getByText("With Non-Veg Curry", { exact: true }).count(),
     0,
