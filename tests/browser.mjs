@@ -235,7 +235,7 @@ try {
   await owner
     .getByText("Offline orders · Open · Online orders · Paused")
     .waitFor();
-  await click(owner, "Add Bun Parotta · Veg Curry");
+  await click(owner, "Add Bun Parotta · With Veg Curry");
   await click(owner, "Place order · ₹79");
   const cashDialog = owner.getByRole("dialog", { name: "Place order" });
   await cashDialog.getByRole("button", { name: "Cash", exact: true }).waitFor();
@@ -261,7 +261,7 @@ try {
   assert.equal((await isolated.get("settings/store")).open, true);
   const customer = await setup("/", 390, routePaymentPages);
   try {
-    await click(customer, "Add Bun Parotta · Veg Curry");
+    await click(customer, "Add Bun Parotta · With Veg Curry");
     await customer.locator(".cart-toggle").click();
     await click(customer, "Checkout");
     await customer.locator("dialog .choices button").first().waitFor();
@@ -280,7 +280,7 @@ try {
     await customer.locator(".receipt").getByText("LP0002", { exact: true }).waitFor();
     assert.equal((await isolated.list("order_ids")).length, 2);
     await click(customer, "Close");
-    await click(customer, "Add Bun Parotta · Veg Curry");
+    await click(customer, "Add Bun Parotta · With Veg Curry");
     await customer.locator(".cart-toggle").click();
     await click(customer, "Checkout");
     await input(customer, "name", "Razorpay Buyer");
@@ -429,18 +429,18 @@ try {
   await vegFilter.click();
   assert.equal(await store.locator(".curry-choice").count(), 3);
   assert.equal(
-    await store.getByText("Non-Veg Curry", { exact: true }).count(),
+    await store.getByText("With Non-Veg Curry", { exact: true }).count(),
     0,
   );
   await store.getByRole("button", { name: "All", exact: true }).click();
   const search = store.getByRole("searchbox");
   await search.fill("non veg");
   assert.equal(await store.locator(".curry-choice").count(), 7);
-  assert.equal(await store.getByText("Veg Curry", { exact: true }).count(), 0);
+  assert.equal(await store.getByText("With Veg Curry", { exact: true }).count(), 0);
   await search.fill("veg curry");
   assert.equal(await store.locator(".curry-choice").count(), 3);
   assert.equal(
-    await store.getByText("Non-Veg Curry", { exact: true }).count(),
+    await store.getByText("With Non-Veg Curry", { exact: true }).count(),
     0,
   );
   await search.clear();
@@ -454,7 +454,7 @@ try {
   assert.equal(await store.locator(".card").count(), 1);
   await click(store, "Unsave Bun Parotta");
   await click(store, "All Items");
-  await click(store, "Add Bun Parotta · Veg Curry");
+  await click(store, "Add Bun Parotta · With Veg Curry");
   await store.locator(".cart-toggle").click();
   await click(store, "Checkout");
   await store.locator("dialog .choices button").first().waitFor();
@@ -509,7 +509,7 @@ try {
   await counter.getByRole("heading", { name: "Overview" }).waitFor();
   await click(counter, "Offline orders");
   const previousOrders = await isolated.list("orders");
-  await click(counter, "Add Bun Parotta · Non-Veg Curry");
+  await click(counter, "Add Bun Parotta · With Non-Veg Curry");
   await click(counter, "Place order · ₹99");
   const paymentDialog = counter.getByRole("dialog", { name: "Place order" });
   await paymentDialog.getByRole("button", { name: "Cash", exact: true }).waitFor();

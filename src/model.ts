@@ -46,7 +46,7 @@ export type Item = {
   position: number;
 };
 export const curryLabel = (item: Pick<Item, "veg">) =>
-  item.veg ? "Veg Curry" : "Non-Veg Curry";
+  item.veg ? "With Veg Curry" : "With Non-Veg Curry";
 export const itemLabel = (
   item: Pick<Item, "name" | "veg" | "curry"> & {
     egg?: boolean;
