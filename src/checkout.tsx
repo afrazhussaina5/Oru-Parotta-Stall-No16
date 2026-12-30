@@ -515,9 +515,12 @@ export function Receipt({
           </div>
         )}
       {o.stage === "Pending payment" && o.method === "cash" && (
-        <div className="hint">
-          Pay at {config.location || "Stall No. 16"} counter to confirm &amp;
-          collect your order.
+        <div className="hint stack">
+          <b>Ref: {o.id}</b>
+          <span>
+            Show this reference &amp; pay at {config.location || "Stall No. 16"}{" "}
+            counter to confirm &amp; collect your order.
+          </span>
         </div>
       )}
       {!(o.stage === "Pending payment" && o.payment === "Pending") && (
