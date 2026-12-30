@@ -421,7 +421,7 @@ export async function counterOrder(
       reference: "",
       proof: false,
       payment: "Paid",
-      stage: "Confirmed",
+      stage: "Completed",
       created: now,
       updated: now,
       paidAt: now,

@@ -448,7 +448,9 @@ export function Receipt({
   }
   const collect = o.stage !== "Completed" && o.stage !== "Cancelled";
   const counterConfirmed =
-    o.walkIn && o.payment === "Paid" && o.stage === "Confirmed";
+    o.walkIn &&
+    o.payment === "Paid" &&
+    (o.stage === "Confirmed" || o.stage === "Completed");
   return (
     <div className="receipt stack">
       <Brand logo={config.logo} />
@@ -488,7 +490,7 @@ export function Receipt({
           <strong>{when(o.created)} IST</strong>
         </small>
       )}
-      {paid && o.stage !== "Ready for pickup" && (
+      {paid && o.stage !== "Ready for pickup" && o.stage !== "Completed" && (
         <div className="soft counter-confirmed">
           <b>
             Payment confirmed! Order {number} is being prepared at{" "}

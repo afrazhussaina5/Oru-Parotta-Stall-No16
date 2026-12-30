@@ -296,7 +296,7 @@ export default function Operations({ data, page, refresh }: PanelProps) {
           Complete order
         </button>
       )}
-      {!kitchen && data.me.role === "admin" && o.payment === "Paid" && (
+      {!kitchen && !offline && data.me.role === "admin" && o.payment === "Paid" && (
         <button className="danger" onClick={() => change(o.id, "refund")}>
           Record refund
         </button>
