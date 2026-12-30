@@ -421,7 +421,7 @@ export async function counterOrder(
       reference: "",
       proof: false,
       payment: "Paid",
-      stage: "Completed",
+      stage: "Confirmed",
       created: now,
       updated: now,
       paidAt: now,
@@ -440,8 +440,8 @@ export async function counterOrder(
       order,
       actor!.email,
       b.method === "cash"
-        ? "Cash received at counter; order completed"
-        : "UPI transfer recorded at counter; order completed",
+        ? "Cash received at counter; order confirmed"
+        : "UPI transfer verified at counter; order confirmed",
     );
     signal(t);
     return order;

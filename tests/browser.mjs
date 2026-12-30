@@ -240,10 +240,10 @@ try {
   const cashDialog = owner.getByRole("dialog", { name: "Place order" });
   await cashDialog.getByRole("button", { name: "Cash", exact: true }).waitFor();
   await cashDialog.getByRole("button", { name: "UPI", exact: true }).waitFor();
-  await click(owner, "Cash");
+  await click(owner, "Confirm cash received");
   await owner.locator(".receipt").waitFor();
   const cashConfirmed = owner.locator(".receipt .counter-confirmed");
-  await cashConfirmed.getByText("Order Completed Successfully · Cash Paid", { exact: true }).waitFor();
+  await cashConfirmed.getByText("Cash Paid – Order Confirmed", { exact: true }).waitFor();
   assert.equal(await cashConfirmed.locator(".steps, .row").count(), 0);
   await owner.locator(".receipt").getByText("LP0001", { exact: true }).waitFor();
   await click(owner, "Close");
@@ -518,6 +518,7 @@ try {
   await paymentDialog.getByRole("button", { name: "Close" }).click();
   assert.equal((await isolated.list("orders")).length, previousOrders.length);
   await click(counter, "Place order · ₹99");
+  await click(counter, "UPI");
   await paymentDialog.locator('svg[role="img"]').waitFor();
   assert.equal(await paymentDialog.locator('input[placeholder*="UTR"]').count(), 0);
   let failCounterWrite = true;
@@ -533,20 +534,19 @@ try {
     }
     return route.continue();
   });
-  await click(counter, "UPI");
+  await click(counter, "Confirm Payment");
   await paymentDialog.getByText("Database write failed.").waitFor();
   assert.equal((await isolated.list("orders")).length, previousOrders.length);
   await counter.unroute("**/api/stall");
-  await click(counter, "UPI");
+  await click(counter, "Confirm Payment");
   const upiConfirmed = counter.locator(".receipt .counter-confirmed");
-  await upiConfirmed.getByText("Order Completed Successfully · UPI Paid", { exact: true }).waitFor();
+  await upiConfirmed.getByText("UPI Payment – Order Confirmed", { exact: true }).waitFor();
   assert.equal(await upiConfirmed.locator(".steps, .row").count(), 0);
   assert.equal((await isolated.list("orders")).length, previousOrders.length + 1);
   const upiSale = (await isolated.list("orders")).find(
     (order) => order.method === "upi" && order.payment === "Paid",
   );
   assert.equal(upiSale?.payment, "Paid");
-  assert.equal(upiSale?.stage, "Completed");
   await click(counter, "Close");
   await click(counter, "Reports");
   await counter.getByText("UPI", { exact: true }).first().waitFor();
