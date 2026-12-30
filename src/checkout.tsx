@@ -583,7 +583,7 @@ export function Receipt({
         </small>
         {o.instructions && <p>{o.instructions}</p>}
       </div>
-      {collect && paid && o.collection && (
+      {!o.walkIn && collect && paid && o.collection && (
         <div className="qr">
           <QRCodeSVG value={number + ":" + o.collection} size={136} />
           <b>Collection code · {o.collection}</b>
