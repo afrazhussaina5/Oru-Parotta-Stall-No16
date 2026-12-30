@@ -664,14 +664,46 @@ export default function Settings({ page, data, refresh }: PanelProps) {
         </Modal>
       )}
       {page === "Website settings" && (
-        <Website
-          key={revision}
-          config={data.config}
-          payuConfigured={data.payuConfigured}
-          razorpayConfigured={data.razorpayConfigured}
-          save={save}
-          busy={busy}
-        />
+        <>
+          <Website
+            key={revision}
+            config={data.config}
+            payuConfigured={data.payuConfigured}
+            razorpayConfigured={data.razorpayConfigured}
+            save={save}
+            busy={busy}
+          />
+          <div className="panel row flex-wrap">
+            <div>
+              <h3>Fresh Launch Reset</h3>
+              <small className="muted">
+                Clear all test orders, test payments, and trial items, and reset
+                order numbers to LP0001.
+              </small>
+            </div>
+            <button
+              type="button"
+              className="danger"
+              disabled={busy}
+              onClick={() => {
+                if (
+                  prompt(
+                    "Type RESET to clear all test orders, payments, and trial items and restart from LP0001:",
+                  ) !== "RESET"
+                )
+                  return;
+                try {
+                  localStorage.removeItem("lp.offline.queue");
+                  localStorage.removeItem("lp.offline.seq");
+                  localStorage.removeItem("lp.offline.board");
+                } catch {}
+                void save("resetTestOrders", {});
+              }}
+            >
+              Reset test data to zero
+            </button>
+          </div>
+        </>
       )}
       {page === "Expenses" && (
         <>

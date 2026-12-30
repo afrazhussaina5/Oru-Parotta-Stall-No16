@@ -161,6 +161,33 @@ export async function manage(
       t.remove(path);
       t.remove("inventory/" + id);
       detail = itemLabel(item);
+    } else if (action === "resetTestOrders") {
+      for (const col of [
+        "orders",
+        "payments",
+        "order_ids",
+        "receipts",
+        "keys",
+        "holds",
+        "order_items",
+        "audit_logs",
+      ]) {
+        for (const doc of await t.list<{ id: string }>(col)) {
+          t.remove(col + "/" + doc.id);
+        }
+      }
+      t.put("settings/sequence", { n: 0 });
+      t.put("settings/checkouts", { n: 0 });
+      for (const item of await t.list<Item>("menu_items")) {
+        if (/^trial\b/i.test(item.name.trim())) {
+          t.remove("menu_items/" + item.id);
+          t.remove("inventory/" + item.id);
+        } else {
+          const target = item.id === "kaju" ? 100 : 1000;
+          setItem(t, { ...item, stock: target });
+        }
+      }
+      detail = "Cleared all test orders, payments, and trial items";
     } else if (action === "enablePayU") {
       check(gatewayEnabled(db), "Configure PayU server credentials first.");
       const cfg = await readConfig(t);
