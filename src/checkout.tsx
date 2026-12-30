@@ -221,6 +221,10 @@ export function Checkout({
     : (available[0] ?? selectedMethod);
   const [proof, upload] = useState("");
   const [showOptional, setShowOptional] = useState(s.pickupRequired);
+  const hasRazorpay = available.includes("razorpay");
+  useEffect(() => {
+    if (hasRazorpay) void loadRazorpay().catch(() => {});
+  }, [hasRazorpay]);
   function place(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fields = Object.fromEntries(new FormData(e.currentTarget));
@@ -670,19 +674,22 @@ function loadRazorpay() {
 }
 async function payRazorpay(
   current: Recent | { id: string; method?: "online" | "razorpay" },
+  onOpen?: () => void,
 ) {
   const counter = !("key" in current);
-  const started = counter
-    ? await api<RazorpayCheckoutData & { confirmed?: boolean }>(
-        "razorpayGateway",
-        current,
-      )
-    : await postJson<RazorpayCheckoutData & { confirmed?: boolean }>(
-        "/api/razorpay-create-order",
-        current,
-      );
+  const [started] = await Promise.all([
+    counter
+      ? api<RazorpayCheckoutData & { confirmed?: boolean }>(
+          "razorpayGateway",
+          current,
+        )
+      : postJson<RazorpayCheckoutData & { confirmed?: boolean }>(
+          "/api/razorpay-create-order",
+          current,
+        ),
+    loadRazorpay(),
+  ]);
   if (started.confirmed) return;
-  await loadRazorpay();
   if (!window.Razorpay) throw Error("Razorpay Checkout is unavailable.");
   await new Promise<void>((resolve, reject) => {
     let settled = false;
@@ -735,14 +742,16 @@ async function payRazorpay(
         res.error?.description ||
         "Payment failed on Razorpay. Please try again.";
     });
+    onOpen?.();
     checkout.open();
   });
 }
 
 export async function payOnline(
   current: Recent | { id: string; method?: "online" | "razorpay" },
+  onOpen?: () => void,
 ) {
-  if (current.method === "razorpay") return payRazorpay(current);
+  if (current.method === "razorpay") return payRazorpay(current, onOpen);
   const counter = !("key" in current);
   const result = counter
     ? await api<{
@@ -812,12 +821,14 @@ export function Track({
       return;
     autoPaid.current = current.id;
     void run(async () => {
-      setPaying(true);
       try {
-        await payOnline({
-          ...current,
-          method: data.method === "razorpay" ? "razorpay" : "online",
-        });
+        await payOnline(
+          {
+            ...current,
+            method: data.method === "razorpay" ? "razorpay" : "online",
+          },
+          () => setPaying(true),
+        );
       } finally {
         setPaying(false);
         await refresh();
@@ -882,15 +893,17 @@ export function Track({
                       disabled={busy || paying}
                       onClick={() =>
                         void run(async () => {
-                          setPaying(true);
                           try {
-                            await payOnline({
-                              ...current,
-                              method:
-                                data.method === "razorpay"
-                                  ? "razorpay"
-                                  : "online",
-                            });
+                            await payOnline(
+                              {
+                                ...current,
+                                method:
+                                  data.method === "razorpay"
+                                    ? "razorpay"
+                                    : "online",
+                              },
+                              () => setPaying(true),
+                            );
                           } finally {
                             setPaying(false);
                             await refresh();
