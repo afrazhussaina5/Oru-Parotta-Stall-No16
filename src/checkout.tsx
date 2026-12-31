@@ -220,6 +220,8 @@ export function Checkout({
     ? selectedMethod
     : (available[0] ?? selectedMethod);
   const [proof, upload] = useState("");
+  const [festDate, setFestDate] = useState("7 Jan");
+  const [pickupTime, setPickupTime] = useState("");
   const [showOptional, setShowOptional] = useState(s.pickupRequired);
   const hasRazorpay = available.includes("razorpay");
   useEffect(() => {
@@ -228,14 +230,19 @@ export function Checkout({
   function place(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fields = Object.fromEntries(new FormData(e.currentTarget));
+    const pickup = walkIn
+      ? pickupTime
+      : pickupTime
+        ? `${festDate} · ${pickupTime}`
+        : festDate;
     void run(async () => {
       const order = await api<Order>("place", {
         name: "",
         mobile: "",
-        pickup: "",
         instructions: "",
         reference: "",
         ...fields,
+        pickup,
         method,
         walkIn,
         key: hold.id,
@@ -306,6 +313,23 @@ export function Checkout({
             />
           </Field>
         </div>
+        {!walkIn && (
+          <fieldset>
+            <legend>Fest pickup date</legend>
+            <div className="choices">
+              {["7 Jan", "8 Jan", "9 Jan"].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={festDate === d}
+                  onClick={() => setFestDate(d)}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
         {showOptional ? (
           <div className="pair">
             <Field
@@ -313,7 +337,12 @@ export function Checkout({
                 s.pickupRequired ? "Pickup time" : "Pickup time (optional)"
               }
             >
-              <input type="time" name="pickup" required={s.pickupRequired} />
+              <input
+                type="time"
+                value={pickupTime}
+                onChange={(e) => setPickupTime(e.target.value)}
+                required={s.pickupRequired}
+              />
             </Field>
             <Field label="Kitchen note (optional)">
               <input
@@ -475,19 +504,19 @@ export function Receipt({
                   : o.walkIn && o.method === "upi"
                     ? "UPI Payment – Order Confirmed"
                     : "Payment confirmed"}{" "}
-                · {when(o.paidAt || o.created)} IST
+                · Ordered {when(o.created)} IST
               </strong>
             </small>
           )}
           {!paid && (
             <small>
-              <strong>{when(o.created)} IST</strong>
+              <strong>Ordered {when(o.created)} IST</strong>
             </small>
           )}
         </div>
       ) : (
         <small>
-          <strong>{when(o.created)} IST</strong>
+          <strong>Ordered {when(o.created)} IST</strong>
         </small>
       )}
       {paid && o.stage !== "Ready for pickup" && o.stage !== "Completed" && (
@@ -581,9 +610,16 @@ export function Receipt({
         <p>
           <strong>
             Kerala Specials · {config.location || "Stall No. 16"}
-            {o.pickup && " · " + o.pickup + " IST"}
           </strong>
         </p>
+        {o.pickup && (
+          <p>
+            <strong>
+              Pickup: {o.pickup}
+              {/\d:\d/.test(o.pickup) ? " IST" : ""}
+            </strong>
+          </p>
+        )}
         <small className="block">
           <strong>
             Contact: {config.contact || "8500282097, 6300192136, 9515319643"}

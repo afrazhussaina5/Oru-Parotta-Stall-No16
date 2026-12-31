@@ -41,7 +41,9 @@ const checkout = z.object({
   key,
   pickup: z.union([
     z.literal(""),
-    z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    z
+      .string()
+      .regex(/^(?:[789] Jan(?: · ([01]\d|2[0-3]):[0-5]\d)?|([01]\d|2[0-3]):[0-5]\d)$/),
   ]),
   instructions: text,
   method: z.enum(["cash", "upi", "online", "razorpay"]),

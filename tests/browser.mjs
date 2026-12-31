@@ -267,7 +267,7 @@ try {
     await customer.locator("dialog .choices button").first().waitFor();
     assert.deepEqual(
       await customer.locator("dialog .choices button").allTextContents(),
-      ["PayU", "Razorpay", "UPI QR", "Cash at stall"],
+      ["7 Jan", "8 Jan", "9 Jan", "PayU", "Razorpay", "UPI QR", "Cash at stall"],
     );
     await click(customer, "Cash at stall");
     await customer.getByText("Place order · ₹79", { exact: true }).waitFor();
@@ -461,7 +461,7 @@ try {
   await store.locator("dialog .choices button").first().waitFor();
   assert.deepEqual(
     await store.locator("dialog .choices button").allTextContents(),
-    ["PayU", "UPI QR", "Cash at stall"],
+    ["7 Jan", "8 Jan", "9 Jan", "PayU", "UPI QR", "Cash at stall"],
   );
   await input(store, "name", "Demo Customer");
   await input(store, "mobile", "9000000000");

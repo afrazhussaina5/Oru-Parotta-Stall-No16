@@ -148,6 +148,8 @@ export default function Operations({ data, page, refresh }: PanelProps) {
           " " +
           (o.name || "") +
           " " +
+          (o.pickup || "") +
+          " " +
           (o.reference || "")
         )
           .toLowerCase()
