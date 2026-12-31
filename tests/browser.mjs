@@ -235,8 +235,8 @@ try {
   await owner
     .getByText("Offline orders · Open · Online orders · Paused")
     .waitFor();
-  await click(owner, "Add Bun Parotta · With Veg Curry");
-  await click(owner, "Place order · ₹79");
+  await click(owner, "Add Bun Parotta (2 Pcs) · With Veg Curry");
+  await click(owner, "Place order · ₹89");
   const cashDialog = owner.getByRole("dialog", { name: "Place order" });
   await cashDialog.getByRole("button", { name: "Cash", exact: true }).waitFor();
   await cashDialog.getByRole("button", { name: "UPI", exact: true }).waitFor();
@@ -261,7 +261,7 @@ try {
   assert.equal((await isolated.get("settings/store")).open, true);
   const customer = await setup("/", 390, routePaymentPages);
   try {
-    await click(customer, "Add Bun Parotta · With Veg Curry");
+    await click(customer, "Add Bun Parotta (2 Pcs) · With Veg Curry");
     await customer.locator(".cart-toggle").click();
     await click(customer, "Checkout");
     await customer.locator("dialog .choices button").first().waitFor();
@@ -270,23 +270,23 @@ try {
       ["7 Jan", "8 Jan", "9 Jan", "PayU", "Razorpay", "UPI QR", "Cash at stall"],
     );
     await click(customer, "Cash at stall");
-    await customer.getByText("Place order · ₹79", { exact: true }).waitFor();
+    await customer.getByText("Place order · ₹89", { exact: true }).waitFor();
     await click(customer, "PayU");
     await input(customer, "name", "Online Buyer");
     await input(customer, "mobile", "9000000000");
     mockPaid = true;
-    await click(customer, "Pay with PayU · ₹79");
+    await click(customer, "Pay with PayU · ₹89");
     await customer.locator("#payu-success").click();
     await customer.locator(".receipt").getByText("LP0002", { exact: true }).waitFor();
     assert.equal((await isolated.list("order_ids")).length, 2);
     await click(customer, "Close");
-    await click(customer, "Add Bun Parotta · With Veg Curry");
+    await click(customer, "Add Bun Parotta (2 Pcs) · With Veg Curry");
     await customer.locator(".cart-toggle").click();
     await click(customer, "Checkout");
     await input(customer, "name", "Razorpay Buyer");
     await input(customer, "mobile", "9000000000");
     await click(customer, "Razorpay");
-    await click(customer, "Pay with Razorpay · ₹79");
+    await click(customer, "Pay with Razorpay · ₹89");
     await customer.locator(".receipt").getByText("LP0003", { exact: true }).waitFor();
     assert.equal((await isolated.list("order_ids")).length, 3);
   } finally {
@@ -394,23 +394,23 @@ try {
     bannerBox && topbarBox && bannerBox.y + bannerBox.height <= topbarBox.y + 1,
   );
   assert.deepEqual(await store.locator(".card h3").allTextContents(), [
-    "Classic Kerala Parotta",
-    "Bun Parotta",
+    "Classic Kerala Parotta (2 Pcs)",
+    "Bun Parotta (2 Pcs)",
     "Killi 3-Layer Combo (Buy 2)",
     "Killi Parotta",
-    "Nool Parotta",
+    "Nool Parotta (2 Pcs)",
     "Kuthu Parotta",
     "Egg Kuthu Parotta",
-    "Gobi Parotta",
+    "Gobi Parotta (2 Pcs)",
     "Masala Roasted Kaju",
   ]);
   assert.deepEqual(
     await store.locator(".curry-choice .price").allTextContents(),
     [
       "₹69",
-      "₹95",
-      "₹79",
       "₹99",
+      "₹89",
+      "₹110",
       "₹175",
       "₹150",
       "₹95",
@@ -450,12 +450,12 @@ try {
   assert.equal(await store.locator("dialog strong span").innerText(), "₹175");
   await click(store, "Remove one Killi Parotta · Non-Veg · 3 Layer");
   await click(store, "Close");
-  await click(store, "Save Bun Parotta");
+  await click(store, "Save Bun Parotta (2 Pcs)");
   await click(store, "Saved");
   assert.equal(await store.locator(".card").count(), 1);
-  await click(store, "Unsave Bun Parotta");
+  await click(store, "Unsave Bun Parotta (2 Pcs)");
   await click(store, "All Items");
-  await click(store, "Add Bun Parotta · With Veg Curry");
+  await click(store, "Add Bun Parotta (2 Pcs) · With Veg Curry");
   await store.locator(".cart-toggle").click();
   await click(store, "Checkout");
   await store.locator("dialog .choices button").first().waitFor();
@@ -468,7 +468,7 @@ try {
   mockPaid = false;
   await store.locator("dialog .primary").click();
   await store.locator("#payu-fail").click();
-  await store.getByText("Pay ₹79 with PayU").waitFor();
+  await store.getByText("Pay ₹89 with PayU").waitFor();
   await store
     .getByText("Payment was not completed on PayU. Retry payment below.")
     .waitFor();
@@ -476,7 +476,7 @@ try {
   assert.equal(await store.locator(".receipt h3").count(), 0);
   assert.equal(await store.locator(".receipt .soft").count(), 0);
   assert.equal(await store.locator(".receipt .qr").count(), 0);
-  await click(store, "Pay ₹79 with PayU");
+  await click(store, "Pay ₹89 with PayU");
   await store.locator("#payu-success").waitFor();
   mockPaid = true;
   await store.locator("#payu-success").click();
@@ -510,14 +510,14 @@ try {
   await counter.getByRole("heading", { name: "Overview" }).waitFor();
   await click(counter, "Offline orders");
   const previousOrders = await isolated.list("orders");
-  await click(counter, "Add Bun Parotta · With Non-Veg Curry");
-  await click(counter, "Place order · ₹99");
+  await click(counter, "Add Bun Parotta (2 Pcs) · With Non-Veg Curry");
+  await click(counter, "Place order · ₹110");
   const paymentDialog = counter.getByRole("dialog", { name: "Place order" });
   await paymentDialog.getByRole("button", { name: "Cash", exact: true }).waitFor();
   await paymentDialog.getByRole("button", { name: "UPI", exact: true }).waitFor();
   await paymentDialog.getByRole("button", { name: "Close" }).click();
   assert.equal((await isolated.list("orders")).length, previousOrders.length);
-  await click(counter, "Place order · ₹99");
+  await click(counter, "Place order · ₹110");
   await click(counter, "UPI");
   await paymentDialog.locator('svg[role="img"]').waitFor();
   assert.equal(await paymentDialog.locator('input[placeholder*="UTR"]').count(), 0);

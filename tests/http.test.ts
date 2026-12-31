@@ -81,7 +81,7 @@ test("Vercel without Firebase serves a closed menu and rejects all live actions"
   assert.deepEqual(
     data.items.map((i: { price: number }) => i.price),
     [
-      6900, 9500, 7900, 9900, 30000, 17500, 15000, 9500, 12500, 14900, 12500,
+      6900, 9900, 8900, 11000, 30000, 17500, 15000, 9500, 12500, 14900, 12500,
       12500, 9900, 9500, 9900,
     ],
   );
@@ -133,11 +133,11 @@ test("/api/create-order, /api/verify-payment, and /api/payu-return enforce PayU 
     invoiceNumber,
     paymentLink: `https://pmny.in/${invoiceNumber}`,
     currency: "INR",
-    totalAmount: 79,
-    totalAmountCollected: captured ? 79 : 0,
+    totalAmount: 89,
+    totalAmountCollected: captured ? 89 : 0,
     status: captured ? "paid" : "active",
     transactions: captured
-      ? [{ mihpayid: "mih_http_1", status: "success", amount: 79 }]
+      ? [{ mihpayid: "mih_http_1", status: "success", amount: 89 }]
       : [],
   }));
 
@@ -149,7 +149,7 @@ test("/api/create-order, /api/verify-payment, and /api/payu-return enforce PayU 
     {
       key: crypto.randomUUID(),
       items: [{ id: "bun-veg", qty: 1 }],
-      total: 7900,
+      total: 8900,
     },
     now,
   );
@@ -211,7 +211,7 @@ test("/api/create-order, /api/verify-payment, and /api/payu-return enforce PayU 
   assert.deepEqual(createdBody, {
     invoice_number: createdBody.invoice_number,
     payment_url: `https://pmny.in/${createdBody.invoice_number}`,
-    amount: 7900,
+    amount: 8900,
     currency: "INR",
   });
   assert.match(capturedUrls.successURL || "", /\/api\/payu-return\?/);
@@ -266,7 +266,7 @@ test("/api/payu-webhook verifies reverse SHA-512 hash and confirms pending onlin
     {
       key: crypto.randomUUID(),
       items: [{ id: "bun-veg", qty: 1 }],
-      total: 7900,
+      total: 8900,
     },
     now,
   );
@@ -305,7 +305,7 @@ test("/api/payu-webhook verifies reverse SHA-512 hash and confirms pending onlin
   const fields = {
     key: "payu_key_1",
     txnid: order.id,
-    amount: "79.00",
+    amount: "89.00",
     productinfo: `LIVE PAROTTA Order ${order.id}`,
     firstname: "Webhook Guest",
     email: "guest@example.test",
